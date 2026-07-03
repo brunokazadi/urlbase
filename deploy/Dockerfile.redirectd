@@ -1,0 +1,13 @@
+# redirectd — the isolated fast path (ADR-008).
+FROM golang:1.25-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -o /redirectd ./cmd/redirectd
+
+FROM gcr.docker/distroless/static-debian12:nonroot
+COPY --from=build /redirectd /redirectd
+EXPOSE 8080
+USER nonroot:nonroot
+ENTRYPOINT ["/redirectd"]

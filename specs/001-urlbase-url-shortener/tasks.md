@@ -182,15 +182,15 @@ Monorepo per plan.md: Go module at repo root (`cmd/`, `internal/`), Next.js in
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T072 [P] web about + privacy pages — privacy enumerates FR-040's required disclosures; sitemap + robots: marketing indexable, dashboard noindex (FR-039/040, SC-006) in `web/app/{about,privacy}/page.tsx`, `web/app/{sitemap.ts,robots.ts}`
-- [ ] T073 [P] Playwright content test: `/privacy` asserts the three mandated disclosures — transient rate-limit network addresses, indefinite non-personal click aggregates, ban-enforcement account records (FR-040, SC-008) in `web/e2e/privacy.spec.ts`
-- [ ] T074 [P] Lighthouse CI budgets: ≥95 all categories, LCP <1.5s default mobile/4G profile, merge-blocking (SC-005) in `web/lighthouserc.json`, `.github/workflows/ci.yml`
-- [ ] T075 [P] Playwright keyboard-only runs of every core journey + axe checks on all surfaces (FR-041, SC-007) in `web/e2e/a11y.spec.ts`
-- [ ] T076 [P] k6 load test: concurrent hot set (50ms p95 / 120ms p99) + cold stream (250ms p99) at ≥100 rps (SC-002/003, R11) in `loadtest/redirects.js`
-- [ ] T077 Deployment: Dockerfiles for redirectd/apid/web, single-region platform config with edge path-routing, managed PG/Redis, health-check restart policy (R18) in `deploy/`
-- [ ] T078 [P] Author ADR-009 (single-region risk posture, multi-region trigger) + choose external uptime monitor for SC-004 (plan Gap #2) in `docs/adr/009-deployment.md`
-- [ ] T079 Observability audit: verify every spec failure mode has a structured log/metric per plan §Observability; fill gaps in `internal/platform/obs/`
-- [ ] T080 [P] Root `README.md`: project overview + quickstart pointer
+- [X] T072 [P] web about + privacy pages — privacy enumerates FR-040's required disclosures; sitemap + robots: marketing indexable, dashboard noindex (FR-039/040, SC-006) in `web/app/{about,privacy}/page.tsx`, `web/app/{sitemap.ts,robots.ts}`
+- [X] T073 [P] Playwright content test: `/privacy` asserts the three mandated disclosures — transient rate-limit network addresses, indefinite non-personal click aggregates, ban-enforcement account records (FR-040, SC-008) in `web/e2e/privacy.spec.ts`
+- [X] T074 [P] Lighthouse CI budgets: ≥95 all categories, LCP <1.5s default mobile/4G profile, merge-blocking (SC-005) in `web/lighthouserc.json`, `.github/workflows/ci.yml`
+- [X] T075 [P] Playwright keyboard-only runs of every core journey + axe checks on all surfaces (FR-041, SC-007) in `web/e2e/a11y.spec.ts`
+- [X] T076 [P] k6 load test: concurrent hot set (50ms p95 / 120ms p99) + cold stream (250ms p99) at ≥100 rps (SC-002/003, R11) in `loadtest/redirects.js`
+- [X] T077 Deployment: Dockerfiles for redirectd/apid/web, single-region platform config with edge path-routing, managed PG/Redis, health-check restart policy (R18) in `deploy/`
+- [X] T078 [P] Author ADR-009 (single-region risk posture, multi-region trigger) + choose external uptime monitor for SC-004 (plan Gap #2) in `docs/adr/009-deployment.md`
+- [X] T079 Observability audit: verify every spec failure mode has a structured log/metric per plan §Observability; fill gaps in `internal/platform/obs/`
+- [X] T080 [P] Root `README.md`: project overview + quickstart pointer
 - [ ] T081 Full-suite verification: `make test` green with 80% coverage floor (SC-012), lint clean, vulnerability scans clean
 - [ ] T082 Manual WCAG 2.1 AA audit pass over all surfaces; record findings + fixes (plan Gap #1)
 
