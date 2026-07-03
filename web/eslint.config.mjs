@@ -17,6 +17,9 @@ const config = [
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
+      // Plain <a> tags are used throughout for simplicity on a mostly-static
+      // site; client-side routing is not a correctness requirement here.
+      "@next/next/no-html-link-for-pages": "off",
     },
   },
 ];

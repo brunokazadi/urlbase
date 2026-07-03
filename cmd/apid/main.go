@@ -48,12 +48,7 @@ func main() {
 
 	reg := obs.NewRegistry()
 
-	router := newRouter(&app{
-		cfg:           cfg,
-		logger:        logger,
-		repo:          postgres.NewLinksRepo(pool),
-		createLimiter: redisx.NewSlidingWindow(rdb, "rl:create", cfg.RateCreatePerHour, time.Hour),
-	})
+	router := newRouter(buildApp(cfg, logger, pool, rdb))
 
 	router.GET("/healthz", func(c *gin.Context) {
 		if err := pool.Ping(c.Request.Context()); err != nil {

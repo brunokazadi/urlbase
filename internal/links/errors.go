@@ -19,10 +19,11 @@ const (
 	CodeExpiryRequiresAccount Code = "expiry_requires_account"
 
 	// Mutation rules (FR-009, FR-025, FR-043).
-	CodeLinkExpired  Code = "link_expired"
-	CodeLinkDeleted  Code = "link_deleted"
-	CodeLinkNotFound Code = "link_not_found"
-	CodeNotOwner     Code = "not_owner"
+	CodeLinkExpired   Code = "link_expired"
+	CodeLinkDeleted   Code = "link_deleted"
+	CodeLinkNotFound  Code = "link_not_found"
+	CodeLinkSuspended Code = "link_suspended"
+	CodeNotOwner      Code = "not_owner"
 
 	// Safety (FR-026/027).
 	CodeDestinationFlagged   Code = "destination_flagged"

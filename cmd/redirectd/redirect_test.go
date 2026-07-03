@@ -64,14 +64,16 @@ func body(t *testing.T, resp *http.Response) string {
 func TestRedirectContract(t *testing.T) {
 	past := time.Now().UTC().Add(-time.Hour)
 	future := time.Now().UTC().Add(time.Hour)
+	// All stub slugs must be alphabet-valid (no i/l/o/0/1) or ValidSlug
+	// short-circuits them to the never-existed page before the resolver.
 	entries := map[string]*cache.Entry{
 		"acty777": {Destination: "https://example.com/dest?a=1", Status: links.StatusActive},
 		"actfut7": {Destination: "https://example.com/f", Status: links.StatusActive, ExpiresAt: &future},
-		"expired": {Destination: "https://example.com/e", Status: links.StatusActive, ExpiresAt: &past},
+		"expry77": {Destination: "https://example.com/e", Status: links.StatusActive, ExpiresAt: &past},
 		"deacted": {Destination: "https://example.com/d", Status: links.StatusDeactivated},
-		"deleted": {Status: links.StatusDeleted},
-		"suspend": {Destination: "https://example.com/s", Status: links.StatusSuspended},
-		"disabld": {Destination: "https://example.com/x", Status: links.StatusDisabled},
+		"erased7": {Status: links.StatusDeleted},
+		"suspnd7": {Destination: "https://example.com/s", Status: links.StatusSuspended},
+		"banned7": {Destination: "https://example.com/x", Status: links.StatusDisabled},
 	}
 	srv, res := newTestServer(t, entries)
 
@@ -99,10 +101,10 @@ func TestRedirectContract(t *testing.T) {
 		}{
 			{"zzzzzzz", http.StatusNotFound, "never existed"},
 			{"deacted", http.StatusNotFound, "deactivated"},
-			{"expired", http.StatusGone, "expired"},
-			{"deleted", http.StatusGone, "deleted"},
-			{"suspend", http.StatusNotFound, "unavailable"},
-			{"disabld", http.StatusNotFound, "unavailable"},
+			{"expry77", http.StatusGone, "expired"},
+			{"erased7", http.StatusGone, "deleted"},
+			{"suspnd7", http.StatusNotFound, "unavailable"},
+			{"banned7", http.StatusNotFound, "unavailable"},
 		}
 		bodies := map[string]string{}
 		for _, tt := range tests {
@@ -116,11 +118,11 @@ func TestRedirectContract(t *testing.T) {
 			}
 			bodies[tt.slug] = b
 		}
-		if bodies["deacted"] == bodies["zzzzzzz"] || bodies["expired"] == bodies["deleted"] {
+		if bodies["deacted"] == bodies["zzzzzzz"] || bodies["expry77"] == bodies["erased7"] {
 			t.Error("gone pages are not distinct (FR-013)")
 		}
 		// Suspended and disabled links never reveal their destination.
-		for _, slug := range []string{"suspend", "disabld"} {
+		for _, slug := range []string{"suspnd7", "banned7"} {
 			if strings.Contains(bodies[slug], "example.com") {
 				t.Errorf("unavailable page for %s leaks the destination", slug)
 			}
@@ -128,7 +130,7 @@ func TestRedirectContract(t *testing.T) {
 	})
 
 	t.Run("no cookies ever, noindex everywhere", func(t *testing.T) {
-		for _, path := range []string{"/acty777", "/zzzzzzz", "/expired", "/deleted"} {
+		for _, path := range []string{"/acty777", "/zzzzzzz", "/expry77", "/erased7"} {
 			resp := get(t, srv, path)
 			if sc := resp.Header.Values("Set-Cookie"); len(sc) > 0 {
 				t.Fatalf("GET %s set cookies %v (FR-012 forbids)", path, sc)

@@ -23,6 +23,9 @@ type Config struct {
 	GitHubClientID     string
 	GitHubClientSecret string
 	OAuthRedirectBase  string
+	// OAuthOverrideBase points every provider endpoint at a fake OAuth
+	// server (integration tests, local e2e). Empty in production.
+	OAuthOverrideBase string
 
 	SafeBrowsingAPIKey string
 	GeoIPDBPath        string
@@ -49,6 +52,7 @@ func Load() (Config, error) {
 		GitHubClientID:         os.Getenv("GITHUB_OAUTH_CLIENT_ID"),
 		GitHubClientSecret:     os.Getenv("GITHUB_OAUTH_CLIENT_SECRET"),
 		OAuthRedirectBase:      getenv("OAUTH_REDIRECT_BASE", "http://localhost:3000"),
+		OAuthOverrideBase:      os.Getenv("OAUTH_OVERRIDE_BASE"),
 		SafeBrowsingAPIKey:     os.Getenv("SAFE_BROWSING_API_KEY"),
 		GeoIPDBPath:            getenv("GEOIP_DB_PATH", "deploy/geoip/GeoLite2-Country.mmdb"),
 		OpsToken:               os.Getenv("URLBASE_OPS_TOKEN"),

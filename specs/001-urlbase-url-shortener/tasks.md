@@ -67,26 +67,26 @@ Monorepo per plan.md: Go module at repo root (`cmd/`, `internal/`), Next.js in
 
 ### Tests for User Story 1 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T015 [P] [US1] Table-driven unit tests: slug generation — alphabet (no 0/o/1/l/i), length 7, reserved-path refusal (R1/R2) in `internal/links/slug_test.go`
-- [ ] T016 [P] [US1] Table-driven unit tests: destination validation — scheme, length, malformed, IDN normalization, self-referential (FR-001–003) in `internal/links/validate_test.go`
-- [ ] T017 [P] [US1] Table-driven unit tests: effective-state evaluation incl. expiry-boundary click (FR-014) and anonymous 30-day instant in `internal/links/lifecycle_test.go`
-- [ ] T018 [P] [US1] Integration test (testcontainers): create with UNIQUE-constraint collision → invisible retry, exactly one kept (FR-006) in `internal/platform/postgres/links_repo_test.go`
-- [ ] T019 [P] [US1] Integration test (testcontainers): sliding-window rate limit — 6th create in an hour → 429 semantics with exact retry-after (FR-010, R5) in `internal/platform/redisx/ratelimit_test.go`
-- [ ] T020 [P] [US1] Contract test: `GET /{slug}` — 302 + Location + Cache-Control, never Set-Cookie, all five gone pages with 404/410 mapping, noindex header (redirectd contract) in `cmd/redirectd/redirect_test.go`
-- [ ] T021 [P] [US1] Playwright e2e: paste→submit→copy in ≤3 actions with SC-001 timing assert; redirect lands on destination in `web/e2e/shorten.spec.ts`
+- [X] T015 [P] [US1] Table-driven unit tests: slug generation — alphabet (no 0/o/1/l/i), length 7, reserved-path refusal (R1/R2) in `internal/links/slug_test.go`
+- [X] T016 [P] [US1] Table-driven unit tests: destination validation — scheme, length, malformed, IDN normalization, self-referential (FR-001–003) in `internal/links/validate_test.go`
+- [X] T017 [P] [US1] Table-driven unit tests: effective-state evaluation incl. expiry-boundary click (FR-014) and anonymous 30-day instant in `internal/links/lifecycle_test.go`
+- [X] T018 [P] [US1] Integration test (testcontainers): create with UNIQUE-constraint collision → invisible retry, exactly one kept (FR-006) in `internal/platform/postgres/links_repo_test.go`
+- [X] T019 [P] [US1] Integration test (testcontainers): sliding-window rate limit — 6th create in an hour → 429 semantics with exact retry-after (FR-010, R5) in `internal/platform/redisx/ratelimit_test.go`
+- [X] T020 [P] [US1] Contract test: `GET /{slug}` — 302 + Location + Cache-Control, never Set-Cookie, all five gone pages with 404/410 mapping, noindex header (redirectd contract) in `cmd/redirectd/redirect_test.go`
+- [X] T021 [P] [US1] Playwright e2e: paste→submit→copy in ≤3 actions with SC-001 timing assert; redirect lands on destination in `web/e2e/shorten.spec.ts`
 
 ### Implementation for User Story 1
 
-- [ ] T022 [P] [US1] Slug generator: crypto-random over R1 alphabet, reserved-path list, bounded retry hook (ADR-002) in `internal/links/slug.go`
-- [ ] T023 [P] [US1] Destination validation with per-reason errors, IDN normalization (FR-001–003) in `internal/links/validate.go`
-- [ ] T024 [US1] Link lifecycle: status model, effective-state evaluation from `{status, expires_at}`, anonymous expiry instant (ADR-001, R15) in `internal/links/lifecycle.go`
-- [ ] T025 [US1] PostgreSQL links repository: insert-with-retry on slug conflict, get-by-slug, owner scoping in `internal/platform/postgres/links_repo.go`
-- [ ] T026 [US1] Cache tiers: in-process LRU (10k/5s TTL) + Redis (24h) entries carrying `{destination, status, expires_at}`, read-through chain LRU→Redis→PG (ADR-003, R12) in `internal/platform/cache/cache.go`
-- [ ] T027 [US1] Redis sliding-window rate limiter with retry-after computation (R5) in `internal/platform/redisx/ratelimit.go`
-- [ ] T028 [US1] apid `POST /api/links` (anonymous path): validation errors per contract, 429 + Retry-After, anonymous-expiry notice naming the date (FR-008) in `cmd/apid/links_handlers.go`
-- [ ] T029 [US1] redirectd `GET /{slug}`: cache-chain resolve, 302 (ADR-004), five distinct gone pages (FR-013, R3), latency histograms by tier shipping now (Principle VI) in `cmd/redirectd/redirect.go` + `cmd/redirectd/pages/`
-- [ ] T030 [US1] web landing page: create form (paste/submit/copy), specific error rendering, retry-after message, expiry notice + sign-in invitation (FR-008/010/011) in `web/app/page.tsx`
-- [ ] T031 [US1] Author ADR-001 (lifecycle/tombstoning), ADR-002 (slug strategy), ADR-003 (cache tiering), ADR-004 (302 not 301) in `docs/adr/001-…004-*.md`
+- [X] T022 [P] [US1] Slug generator: crypto-random over R1 alphabet, reserved-path list, bounded retry hook (ADR-002) in `internal/links/slug.go`
+- [X] T023 [P] [US1] Destination validation with per-reason errors, IDN normalization (FR-001–003) in `internal/links/validate.go`
+- [X] T024 [US1] Link lifecycle: status model, effective-state evaluation from `{status, expires_at}`, anonymous expiry instant (ADR-001, R15) in `internal/links/lifecycle.go`
+- [X] T025 [US1] PostgreSQL links repository: insert-with-retry on slug conflict, get-by-slug, owner scoping in `internal/platform/postgres/links_repo.go`
+- [X] T026 [US1] Cache tiers: in-process LRU (10k/5s TTL) + Redis (24h) entries carrying `{destination, status, expires_at}`, read-through chain LRU→Redis→PG (ADR-003, R12) in `internal/platform/cache/cache.go`
+- [X] T027 [US1] Redis sliding-window rate limiter with retry-after computation (R5) in `internal/platform/redisx/ratelimit.go`
+- [X] T028 [US1] apid `POST /api/links` (anonymous path): validation errors per contract, 429 + Retry-After, anonymous-expiry notice naming the date (FR-008) in `cmd/apid/links_handlers.go`
+- [X] T029 [US1] redirectd `GET /{slug}`: cache-chain resolve, 302 (ADR-004), five distinct gone pages (FR-013, R3), latency histograms by tier shipping now (Principle VI) in `cmd/redirectd/redirect.go` + `cmd/redirectd/pages/`
+- [X] T030 [US1] web landing page: create form (paste/submit/copy), specific error rendering, retry-after message, expiry notice + sign-in invitation (FR-008/010/011) in `web/app/page.tsx`
+- [X] T031 [US1] Author ADR-001 (lifecycle/tombstoning), ADR-002 (slug strategy), ADR-003 (cache tiering), ADR-004 (302 not 301) in `docs/adr/001-…004-*.md`
 
 **Checkpoint**: US1 fully functional — anonymous shortening + honest redirects work end to end
 
@@ -100,26 +100,26 @@ Monorepo per plan.md: Go module at repo root (`cmd/`, `internal/`), Next.js in
 
 ### Tests for User Story 2 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T032 [P] [US2] Unit tests: account matching by verified email across providers, unverified refusal (FR-019, R14) in `internal/identity/account_test.go`
-- [ ] T033 [P] [US2] Integration test: Redis sessions — create, rolling TTL, revoke-one, revoke-all via account index (FR-042, ADR-006) in `internal/platform/redisx/sessions_test.go`
-- [ ] T034 [P] [US2] Integration test: OAuth code flow against httptest fake providers — success, cancel, error, unverified email, single + both providers down messaging (FR-015–018) in `cmd/apid/auth_test.go`
-- [ ] T035 [P] [US2] Integration test: deactivate/delete → Redis invalidation, stale ≤10s incl. LRU TTL (FR-023, SC-011) in `internal/platform/cache/invalidation_test.go`
-- [ ] T036 [P] [US2] Integration test: account deletion — owned links tombstoned + scrubbed, sessions revoked, account row gone, slugs still refuse reissue (FR-020, ADR-001) in `internal/identity/deletion_test.go`
-- [ ] T037 [P] [US2] Integration test: concurrency + authorization rules — last-write-wins on concurrent PATCHes, DELETE prevails over a racing edit, owner reactivation vs. suspension override, mutation of an expired link refused (409), PATCH/DELETE against anonymous links refused for all callers (FR-025, FR-009, FR-043) in `internal/links/mutate_test.go`
-- [ ] T038 [P] [US2] Playwright e2e: sign-in (fake provider), empty-dashboard next step, create-with-expiry, search, deactivate/reactivate/delete, expiry edit, account deletion with consequence confirmation in `web/e2e/dashboard.spec.ts`
+- [X] T032 [P] [US2] Unit tests: account matching by verified email across providers, unverified refusal (FR-019, R14) in `internal/identity/account_test.go`
+- [X] T033 [P] [US2] Integration test: Redis sessions — create, rolling TTL, revoke-one, revoke-all via account index (FR-042, ADR-006) in `internal/platform/redisx/sessions_test.go`
+- [X] T034 [P] [US2] Integration test: OAuth code flow against httptest fake providers — success, cancel, error, unverified email, single + both providers down messaging (FR-015–018) in `cmd/apid/auth_test.go`
+- [X] T035 [P] [US2] Integration test: deactivate/delete → Redis invalidation, stale ≤10s incl. LRU TTL (FR-023, SC-011) in `internal/platform/cache/invalidation_test.go`
+- [X] T036 [P] [US2] Integration test: account deletion — owned links tombstoned + scrubbed, sessions revoked, account row gone, slugs still refuse reissue (FR-020, ADR-001) in `internal/identity/deletion_test.go`
+- [X] T037 [P] [US2] Integration test: concurrency + authorization rules — last-write-wins on concurrent PATCHes, DELETE prevails over a racing edit, owner reactivation vs. suspension override, mutation of an expired link refused (409), PATCH/DELETE against anonymous links refused for all callers (FR-025, FR-009, FR-043) in `internal/links/mutate_test.go`
+- [X] T038 [P] [US2] Playwright e2e: sign-in (fake provider), empty-dashboard next step, create-with-expiry, search, deactivate/reactivate/delete, expiry edit, account deletion with consequence confirmation in `web/e2e/dashboard.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T039 [US2] `internal/identity`: account model, verified-email matching, creation-on-first-sign-in in `internal/identity/account.go`
-- [ ] T040 [US2] Session store (Redis, per-account index, 30d rolling) + CSRF double-submit middleware (R13) in `internal/platform/redisx/sessions.go`, `cmd/apid/middleware.go`
-- [ ] T041 [US2] apid auth endpoints via x/oauth2: `/auth/{provider}/start|callback`, `/auth/logout`, plain-language failure reasons + alternative-provider suggestion (FR-017/018) in `cmd/apid/auth_handlers.go`
-- [ ] T042 [US2] apid `GET /api/me` + `DELETE /api/me` deletion orchestration — tombstone all, revoke all, erase account (FR-020) in `internal/identity/deletion.go`, `cmd/apid/account_handlers.go`
-- [ ] T043 [US2] Link mutations: `PATCH /api/links/{slug}` (deactivate/reactivate, expiry set/change/remove while active; last-write-wins; expired refuses changes) + `DELETE` tombstone; owner-only authz enforcing FR-043 in `cmd/apid/links_handlers.go`, `internal/links/mutate.go`
-- [ ] T044 [US2] `GET /api/links` list newest-first + search over destination/slug + cursor pagination (FR-021/022) in `cmd/apid/links_handlers.go`, `internal/platform/postgres/links_repo.go`
-- [ ] T045 [US2] Cache invalidation hooks on every event-transition (deactivate/reactivate/delete/suspend/disable) (ADR-003) in `internal/platform/cache/invalidate.go`
-- [ ] T046 [US2] web dashboard: list with all columns incl. suspended status + contact path, search, one-click copy, action buttons, expiry edit, empty state with create action (FR-016/021/022) in `web/app/dashboard/`
-- [ ] T047 [US2] web auth surfaces: sign-in page (both providers), failure/cancel explanations with retry, account settings with deletion confirmation naming consequences in `web/app/(auth)/`
-- [ ] T048 [US2] Author ADR-006 (sessions over stateless tokens; deletion revocation) in `docs/adr/006-sessions.md`
+- [X] T039 [US2] `internal/identity`: account model, verified-email matching, creation-on-first-sign-in in `internal/identity/account.go`
+- [X] T040 [US2] Session store (Redis, per-account index, 30d rolling) + CSRF double-submit middleware (R13) in `internal/platform/redisx/sessions.go`, `cmd/apid/middleware.go`
+- [X] T041 [US2] apid auth endpoints via x/oauth2: `/auth/{provider}/start|callback`, `/auth/logout`, plain-language failure reasons + alternative-provider suggestion (FR-017/018) in `cmd/apid/auth_handlers.go`
+- [X] T042 [US2] apid `GET /api/me` + `DELETE /api/me` deletion orchestration — tombstone all, revoke all, erase account (FR-020) in `internal/identity/deletion.go`, `cmd/apid/account_handlers.go`
+- [X] T043 [US2] Link mutations: `PATCH /api/links/{slug}` (deactivate/reactivate, expiry set/change/remove while active; last-write-wins; expired refuses changes) + `DELETE` tombstone; owner-only authz enforcing FR-043 in `cmd/apid/links_handlers.go`, `internal/links/mutate.go`
+- [X] T044 [US2] `GET /api/links` list newest-first + search over destination/slug + cursor pagination (FR-021/022) in `cmd/apid/links_handlers.go`, `internal/platform/postgres/links_repo.go`
+- [X] T045 [US2] Cache invalidation hooks on every event-transition (deactivate/reactivate/delete/suspend/disable) (ADR-003) in `internal/platform/cache/invalidate.go`
+- [X] T046 [US2] web dashboard: list with all columns incl. suspended status + contact path, search, one-click copy, action buttons, expiry edit, empty state with create action (FR-016/021/022) in `web/app/dashboard/`
+- [X] T047 [US2] web auth surfaces: sign-in page (both providers), failure/cancel explanations with retry, account settings with deletion confirmation naming consequences in `web/app/(auth)/`
+- [X] T048 [US2] Author ADR-006 (sessions over stateless tokens; deletion revocation) in `docs/adr/006-sessions.md`
 
 **Checkpoint**: US1 + US2 work independently — signed-in lifecycle complete
 
@@ -259,3 +259,4 @@ Task: "Contract test redirect in cmd/redirectd/redirect_test.go"
 - ADR tasks are deliberately colocated with the phase that implements the decision
 - Plan gaps #1 (manual WCAG audit) and #2 (uptime monitor) surface as T082 and T078 — they need maintainer sign-off, not silent completion
 - 2026-07-03 analyze remediation: added T037 (FR-025/FR-009/FR-043 concurrency + authz tests) and T073 (FR-040 disclosure content test); extended T053 (dismissal propagation ≤ SC-011) and T054 (non-resolving preview case)
+- 2026-07-03 verification ledger: unit + contract suites run green locally; the testcontainers integration suites and Playwright e2e are authored and compile but their EXECUTION IS DEFERRED until a Docker daemon is available (local daemon needs sudo; CI runs them as merge gates). Affected verifications: T018, T019, T021 and the integration/e2e tasks of later phases.
