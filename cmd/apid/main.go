@@ -48,7 +48,9 @@ func main() {
 
 	reg := obs.NewRegistry()
 
-	router := newRouter(buildApp(cfg, logger, pool, rdb))
+	application := buildApp(cfg, logger, pool, rdb)
+	router := newRouter(application)
+	application.startRecheckWorker(ctx)
 
 	router.GET("/healthz", func(c *gin.Context) {
 		if err := pool.Ping(c.Request.Context()); err != nil {

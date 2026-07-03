@@ -16,11 +16,12 @@ import (
 )
 
 // Entry is the cached view of a link: exactly what redirect-time evaluation
-// needs and nothing more.
+// and the preview page need, and nothing more.
 type Entry struct {
 	Destination string       `json:"d"`
 	Status      links.Status `json:"s"`
 	ExpiresAt   *time.Time   `json:"e,omitempty"`
+	CreatedAt   time.Time    `json:"c,omitempty"`
 }
 
 // Loader fetches from the source of truth; nil means the slug never existed.

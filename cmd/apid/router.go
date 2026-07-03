@@ -15,6 +15,8 @@ import (
 	"urlbase/internal/platform/config"
 	"urlbase/internal/platform/postgres"
 	"urlbase/internal/platform/redisx"
+	"urlbase/internal/platform/safebrowsing"
+	"urlbase/internal/safety"
 )
 
 // Consumer-owned capability interfaces (Constitution IV): the handlers name
@@ -30,6 +32,7 @@ type accountsRepository interface {
 	identity.AccountStore
 	identity.AccountEraser
 	FindByID(ctx context.Context, id int64) (*identity.Account, error)
+	DisableAccount(ctx context.Context, accountID int64) (tombstonedSlugs []string, err error)
 }
 
 type sessionStore interface {
@@ -60,9 +63,22 @@ type app struct {
 	accounts      accountsRepository
 	sessions      sessionStore
 	createLimiter rateLimiter
+	reportLimiter rateLimiter
 	invalidator   cacheInvalidator
 	states        nonceStore
 	providers     map[string]*oauthProvider
+	screener      safety.Screener
+	reports       safety.ReportsRepo
+	recheck       safety.RecheckRepo
+}
+
+// screeningAdapter wraps a Screener plus the apid pieces needed to act on a
+// verdict at creation time (mark pending, invalidate on suspend).
+type screeningAdapter struct {
+	screener    safety.Screener
+	recheck     safety.RecheckRepo
+	invalidator cacheInvalidator
+	logger      *slog.Logger
 }
 
 // buildApp wires production dependencies (tests reuse it against
@@ -76,6 +92,7 @@ func buildApp(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb *r
 		accounts:      postgres.NewAccountsRepo(pool),
 		sessions:      redisx.NewSessionStore(rdb, cfg.SessionTTL),
 		createLimiter: redisx.NewSlidingWindow(rdb, "rl:create", cfg.RateCreatePerHour, time.Hour),
+		reportLimiter: redisx.NewSlidingWindow(rdb, "rl:report", cfg.RateReportPerHour, time.Hour),
 		invalidator: cache.New(rdb, func(ctx context.Context, slug string) (*cache.Entry, error) {
 			l, err := linksRepo.GetBySlug(ctx, slug)
 			if err != nil || l == nil {
@@ -85,6 +102,9 @@ func buildApp(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb *r
 		}),
 		states:    redisx.NewNonceStore(rdb, "oauth_state", 10*time.Minute),
 		providers: newProviders(cfg),
+		screener:  safety.NewScreenerOrDefault(cfg.SafeBrowsingAPIKey, safebrowsing.New),
+		reports:   postgres.NewReportsRepo(pool),
+		recheck:   postgres.NewRecheckRepo(pool),
 	}
 }
 
@@ -101,6 +121,15 @@ func newRouter(a *app) *gin.Engine {
 	api.DELETE("/links/:slug", a.handleDeleteLink)
 	api.GET("/me", a.handleMe)
 	api.DELETE("/me", a.handleDeleteAccount)
+	api.POST("/reports", a.handleReport)
+
+	// Operator routes (private, token-gated). Not exposed publicly.
+	ops := router.Group("/ops", a.operatorGuard())
+	ops.GET("/reports", a.handleListReports)
+	ops.POST("/reports/:id/dismiss", a.handleDismissReport)
+	ops.POST("/links/:slug/disable", a.handleDisableLink)
+	ops.POST("/links/:slug/clear", a.handleClearLink)
+	ops.POST("/accounts/:id/disable", a.handleDisableAccount)
 
 	auth := router.Group("/auth")
 	auth.GET("/:provider/start", a.handleAuthStart)
@@ -108,4 +137,11 @@ func newRouter(a *app) *gin.Engine {
 	auth.POST("/logout", a.handleLogout)
 
 	return router
+}
+
+// startRecheckWorker launches the post-recovery screening re-check worker
+// (FR-028). It runs until ctx is cancelled; call from main in a goroutine.
+func (a *app) startRecheckWorker(ctx context.Context) {
+	worker := safety.NewRecheckWorker(a.recheck, a.screener, a.logger, safety.RecheckDeadline)
+	go worker.Run(ctx)
 }

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Preview — URLBase</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:40rem;margin:8vh auto;padding:0 1rem;color:#17181c}
+h1{font-size:1.4rem}
+.dest{word-break:break-all;background:#f5f6f8;padding:.75rem;border:1px solid #d7dae0;border-radius:6px;margin:.5rem 0}
+.forms{font-size:.9rem;color:#5b6068;margin-top:.25rem}
+.actions{display:flex;gap:.75rem;margin-top:1.25rem;flex-wrap:wrap}
+.actions a,button{padding:.6rem 1rem;border-radius:6px;text-decoration:none;border:1px solid #d7dae0;background:#fff;color:#17181c;cursor:pointer}
+.continue{background:#1a56db;color:#fff;border-color:#1a56db}
+form{display:inline}
+@media(prefers-color-scheme:dark){body{background:#131417;color:#e8eaed}.dest{background:#1c1e23;border-color:#33363d}.actions a,button{background:#1c1e23;color:#e8eaed}.continue{background:#7ba3f7;color:#10131a;border-color:#7ba3f7}}
+</style>
+</head>
+<body>
+<h1>Preview of <code>{{.Slug}}</code></h1>
+<p>This is where the short link goes. Inspect it before continuing.</p>
+
+<div class="dest">
+  <strong>Destination:</strong>
+  {{if .IDNDiffers}}
+    <div>{{.UnicodeForm}}</div>
+    <div class="forms">Internationalized domain — also registered as: <code>{{.PunycodeForm}}</code></div>
+  {{else}}
+    <div>{{.Destination}}</div>
+  {{end}}
+</div>
+
+<p>Created: {{.CreatedAt.Format "2006-01-02"}}</p>
+
+<div class="actions">
+  <a class="continue" href="/{{.Slug}}">Continue to destination</a>
+  <form method="post" action="/api/reports">
+    <input type="hidden" name="slug" value="{{.Slug}}">
+    <label for="reason" style="display:none">Reason (optional)</label>
+    <input id="reason" name="reason" type="text" placeholder="Why are you reporting this? (optional)" style="padding:.5rem;border:1px solid #d7dae0;border-radius:6px;width:14rem">
+    <button type="submit">Report this link</button>
+  </form>
+</div>
+
+<p><a href="/">Create your own short link</a></p>
+</body>
+</html>

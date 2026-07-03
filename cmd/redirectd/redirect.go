@@ -64,8 +64,9 @@ func handleSlug(deps routerDeps) gin.HandlerFunc {
 		path := strings.Trim(c.Request.URL.Path, "/")
 
 		// "+" suffix requests the preview page instead of the redirect
-		// (FR-029; implemented with US3 — until then it resolves the slug
-		// the same way).
+		// (FR-029). The preview shows the full destination (IDN in both
+		// forms), creation date, continue, and report actions.
+		preview := strings.HasSuffix(path, "+")
 		slug := strings.TrimSuffix(path, "+")
 
 		if strings.Contains(slug, "/") || !links.ValidSlug(slug) {
@@ -92,12 +93,47 @@ func handleSlug(deps routerDeps) gin.HandlerFunc {
 			return
 		}
 
+		if preview {
+			renderPreview(c, deps, slug, entry)
+			return
+		}
+
 		// 302, never 301: a cached permanent redirect would bypass click
 		// counting and the deactivation kill-switch forever (ADR-004).
 		c.Header("Cache-Control", "private, no-cache")
 		c.Redirect(http.StatusFound, entry.Destination)
 		deps.Metrics.redirectLatency.WithLabelValues(tier).Observe(time.Since(start).Seconds())
 	}
+}
+
+// renderPreview shows the inspection page (FR-029): destination in both IDN
+// forms when they differ, creation date, a continue action (the bare slug),
+// and a report action posting to apid. No script required.
+func renderPreview(c *gin.Context, deps routerDeps, slug string, entry *cache.Entry) {
+	unicode, punycode := links.DestinationForms(entry.Destination)
+	data := previewData{
+		Slug:         slug,
+		Destination:  entry.Destination,
+		UnicodeForm:  unicode,
+		PunycodeForm: punycode,
+		IDNDiffers:   unicode != punycode,
+		CreatedAt:    entry.CreatedAt,
+	}
+	c.Status(http.StatusOK)
+	c.Header("Content-Type", "text/html; charset=utf-8")
+	if err := pageTemplates.ExecuteTemplate(c.Writer, "preview.html", data); err != nil {
+		deps.Logger.Error("render preview failed", "slug", slug, "error", err)
+		_, _ = io.WriteString(c.Writer, "Something went wrong.")
+	}
+}
+
+type previewData struct {
+	Slug         string
+	Destination  string
+	UnicodeForm  string
+	PunycodeForm string
+	IDNDiffers   bool
+	CreatedAt    time.Time
 }
 
 func renderPage(c *gin.Context, deps routerDeps, name string, status int, state string) {

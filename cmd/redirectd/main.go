@@ -64,6 +64,7 @@ func main() {
 			Destination: link.Destination,
 			Status:      link.Status,
 			ExpiresAt:   link.ExpiresAt,
+			CreatedAt:   link.CreatedAt,
 		}, nil
 	})
 

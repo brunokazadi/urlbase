@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"urlbase/internal/links"
+	"urlbase/internal/safety"
 )
 
 type createLinkRequest struct {
@@ -116,6 +117,28 @@ func (a *app) handleCreateLink(c *gin.Context) {
 		return
 	}
 	params.Destination = destination
+
+	// Screen the destination against the reputation source (FR-026/027).
+	// Fail-open for signed-in creators (pending re-check), fail-closed for
+	// anonymous when the source is unavailable.
+	screenResult, err := a.screener.Check(c.Request.Context(), destination)
+	if err != nil {
+		screenResult = safety.ScreeningResult{Verdict: safety.VerdictUnavailable, Reason: err.Error()}
+	}
+	decided, err := safety.Decide(screenResult, signedIn)
+	if errors.Is(err, safety.ErrFlagged) {
+		writeError(c, http.StatusForbidden, string(links.CodeDestinationFlagged),
+			"That destination was flagged by our safety check. If you believe this is a mistake, contact the operator.")
+		return
+	}
+	if errors.Is(err, safety.ErrScreeningUnavailable) {
+		writeError(c, http.StatusServiceUnavailable, string(links.CodeScreeningUnavailable),
+			"Link creation is briefly unavailable because our safety check is down. Please try again shortly, or sign in to create a link that will be re-checked when the service recovers.")
+		return
+	}
+	if safety.IsPendingRecheck(decided) {
+		params.ScreeningStatus = links.ScreeningPendingRecheck
+	}
 
 	link, err := links.Create(c.Request.Context(), a.repo, params, links.GenerateSlug)
 	if err != nil {

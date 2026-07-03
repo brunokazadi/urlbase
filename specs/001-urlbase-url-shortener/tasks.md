@@ -133,22 +133,22 @@ Monorepo per plan.md: Go module at repo root (`cmd/`, `internal/`), Next.js in
 
 ### Tests for User Story 3 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T049 [P] [US3] Unit tests: screening policy — flagged refusal, outage fail-open (pending_recheck) vs fail-closed, "unavailable" taxonomy (FR-026/027) against the fake in `internal/safety/policy_test.go`
-- [ ] T050 [P] [US3] Unit tests: IDN dual rendering — unicode + punycode shown when differing, look-alike case (R8) in `internal/links/idn_test.go`
-- [ ] T051 [P] [US3] Integration test: recovery re-check worker suspends flagged pending links + cache invalidated (FR-028) in `internal/safety/recheck_test.go`
-- [ ] T052 [P] [US3] Integration test: report intake — accountless accept incl. gone links, per-IP limit, 5th report suspends transactionally (FR-030/031) in `internal/safety/reports_test.go`
-- [ ] T053 [P] [US3] Integration test: opsctl commands against operator routes — list/show/disable/clear/dismiss, permanence, session revocation on account disable, and post-`clear` resolution restored within the SC-011 bound (FR-032) in `cmd/opsctl/opsctl_test.go`
-- [ ] T054 [P] [US3] Playwright e2e: preview page incl. IDN look-alike visibility, continue + report flow without account, and preview of a suspended/deleted link showing status while hiding the destination in `web/e2e/preview-report.spec.ts`
+- [X] T049 [P] [US3] Unit tests: screening policy — flagged refusal, outage fail-open (pending_recheck) vs fail-closed, "unavailable" taxonomy (FR-026/027) against the fake in `internal/safety/policy_test.go`
+- [X] T050 [P] [US3] Unit tests: IDN dual rendering — unicode + punycode shown when differing, look-alike case (R8) in `internal/links/idn_test.go`
+- [X] T051 [P] [US3] Integration test: recovery re-check worker suspends flagged pending links + cache invalidated (FR-028) in `internal/safety/recheck_test.go`
+- [X] T052 [P] [US3] Integration test: report intake — accountless accept incl. gone links, per-IP limit, 5th report suspends transactionally (FR-030/031) in `internal/safety/reports_test.go`
+- [X] T053 [P] [US3] Integration test: opsctl commands against operator routes — list/show/disable/clear/dismiss, permanence, session revocation on account disable, and post-`clear` resolution restored within the SC-011 bound (FR-032) in `cmd/opsctl/opsctl_test.go`
+- [X] T054 [P] [US3] Playwright e2e: preview page incl. IDN look-alike visibility, continue + report flow without account, and preview of a suspended/deleted link showing status while hiding the destination in `web/e2e/preview-report.spec.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T055 [US3] `internal/safety`: Screener interface + in-repo fake + fail-open/closed policy + screening_status transitions in `internal/safety/{screener.go,fake.go,policy.go}`
-- [ ] T056 [US3] Safe Browsing Lookup v4 client adapter (R7) in `internal/platform/safebrowsing/client.go`
-- [ ] T057 [US3] Wire screening into apid creation path + pending-recheck background worker with explicit lifecycle/drain in `cmd/apid/links_handlers.go`, `internal/safety/recheck.go`
-- [ ] T058 [US3] `POST /api/reports` (rate-limited, queued) + transactional 5-report suspension + private operator routes in `cmd/apid/{reports_handlers.go,ops_handlers.go}`, `internal/safety/reports.go`
-- [ ] T059 [US3] redirectd `GET /{slug}+` preview: destination with IDN dual-form, created date, continue link, script-free report form; status pages for non-resolving links hiding destination (FR-029) in `cmd/redirectd/preview.go`
-- [ ] T060 [US3] `cmd/opsctl`: reports list, link show/disable/clear, account disable, report dismiss — specific failure messages, non-zero exits in `cmd/opsctl/main.go`
-- [ ] T061 [US3] `docs/OPERATIONS.md` runbook: review workflow, ≤24h takedown expectation (SC-009), disable reversal policy
+- [X] T055 [US3] `internal/safety`: Screener interface + in-repo fake + fail-open/closed policy + screening_status transitions in `internal/safety/{screener.go,fake.go,policy.go}`
+- [X] T056 [US3] Safe Browsing Lookup v4 client adapter (R7) in `internal/platform/safebrowsing/client.go`
+- [X] T057 [US3] Wire screening into apid creation path + pending-recheck background worker with explicit lifecycle/drain in `cmd/apid/links_handlers.go`, `internal/safety/recheck.go`
+- [X] T058 [US3] `POST /api/reports` (rate-limited, queued) + transactional 5-report suspension + private operator routes in `cmd/apid/{reports_handlers.go,ops_handlers.go}`, `internal/safety/reports.go`
+- [X] T059 [US3] redirectd `GET /{slug}+` preview: destination with IDN dual-form, created date, continue link, script-free report form; status pages for non-resolving links hiding destination (FR-029) in `cmd/redirectd/preview.go`
+- [X] T060 [US3] `cmd/opsctl`: reports list, link show/disable/clear, account disable, report dismiss — specific failure messages, non-zero exits in `cmd/opsctl/main.go`
+- [X] T061 [US3] `docs/OPERATIONS.md` runbook: review workflow, ≤24h takedown expectation (SC-009), disable reversal policy
 
 **Checkpoint**: Safety promise delivered — screened creation, inspectable links, working report → review pipeline
 

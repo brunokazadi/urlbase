@@ -33,3 +33,6 @@ Thumbs.db
 *.tmp
 *.swp
 .idea/
+
+# TypeScript incremental build info
+web/tsconfig.tsbuildinfo
