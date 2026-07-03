@@ -1,5 +1,6 @@
-// Sign-in offers exactly two providers — no passwords exist anywhere in the
-// product (FR-015).
+// Sign-in offers Google and GitHub OAuth, plus email/password as a second
+// sign-in method (002-user-auth amends FR-015 to allow passwords alongside
+// the providers).
 export default function SignInPage() {
   return (
     <main style={{ maxWidth: "26rem", margin: "15vh auto", padding: "0 1rem" }}>
@@ -9,40 +10,30 @@ export default function SignInPage() {
         dashboard, and private analytics.
       </p>
       <div style={{ display: "grid", gap: "0.75rem", marginTop: "1.5rem" }}>
-        <a
-          href="/auth/google/start"
-          style={{
-            display: "block",
-            textAlign: "center",
-            padding: "0.7rem",
-            border: "1px solid var(--border)",
-            borderRadius: "8px",
-            textDecoration: "none",
-            color: "var(--fg)",
-            background: "var(--surface)",
-          }}
-        >
+        <a href="/auth/google/start" style={providerStyle}>
           Continue with Google
         </a>
-        <a
-          href="/auth/github/start"
-          style={{
-            display: "block",
-            textAlign: "center",
-            padding: "0.7rem",
-            border: "1px solid var(--border)",
-            borderRadius: "8px",
-            textDecoration: "none",
-            color: "var(--fg)",
-            background: "var(--surface)",
-          }}
-        >
+        <a href="/auth/github/start" style={providerStyle}>
           Continue with GitHub
         </a>
       </div>
+      <p style={{ marginTop: "1.5rem", textAlign: "center" }}>
+        <a href="/register">or register with email</a>
+      </p>
       <p style={{ marginTop: "1.5rem" }}>
         <a href="/">Back to shortening</a>
       </p>
     </main>
   );
 }
+
+const providerStyle: React.CSSProperties = {
+  display: "block",
+  textAlign: "center",
+  padding: "0.7rem",
+  border: "1px solid var(--border)",
+  borderRadius: "8px",
+  textDecoration: "none",
+  color: "var(--fg)",
+  background: "var(--surface)",
+};

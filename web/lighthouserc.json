@@ -1,7 +1,11 @@
 {
   "ci": {
     "collect": {
-      "url": ["http://localhost:3000/", "http://localhost:3000/about", "http://localhost:3000/privacy"],
+      "url": [
+        "http://localhost:3000/",
+        "http://localhost:3000/about",
+        "http://localhost:3000/privacy"
+      ],
       "startServerCommand": "npm run start",
       "startServerReadyPattern": "Ready in",
       "numberOfRuns": 3,

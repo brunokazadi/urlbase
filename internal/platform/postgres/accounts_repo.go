@@ -20,7 +20,7 @@ func NewAccountsRepo(pool *pgxpool.Pool) *AccountsRepo {
 	return &AccountsRepo{pool: pool}
 }
 
-const accountColumns = `id, email, google_sub, github_id, display_name, status, created_at`
+const accountColumns = `id, email, google_sub, github_id, password_hash, display_name, status, created_at`
 
 func (r *AccountsRepo) FindByProvider(ctx context.Context, p identity.Provider, subject string) (*identity.Account, error) {
 	column := "google_sub"
@@ -58,6 +58,35 @@ func (r *AccountsRepo) CreateFromIdentity(ctx context.Context, pid identity.Prov
 		return identity.Account{}, fmt.Errorf("postgres: create account: %w", err)
 	}
 	return acct, nil
+}
+
+// CreateWithPassword creates a new account with an email and a password
+// verifier (no OAuth identity) — the new-email path of RegisterOrAttach
+// (FR-001, FR-004). The password_hash is the bcrypt hash; the plain-text is
+// never stored (FR-005).
+func (r *AccountsRepo) CreateWithPassword(ctx context.Context, email, passwordHash string) (identity.Account, error) {
+	row := r.pool.QueryRow(ctx, `
+		INSERT INTO accounts (email, password_hash)
+		VALUES ($1, $2)
+		RETURNING `+accountColumns,
+		email, passwordHash)
+	acct, err := scanAccount(row)
+	if err != nil {
+		return identity.Account{}, fmt.Errorf("postgres: create account with password: %w", err)
+	}
+	return acct, nil
+}
+
+// SetPasswordHash attaches (or replaces) the password verifier on an existing
+// account — the attach-to-existing-OAuth-account path of RegisterOrAttach
+// (FR-004, Q3). OAuth identities are preserved; the password_hash column is
+// the only field touched.
+func (r *AccountsRepo) SetPasswordHash(ctx context.Context, accountID int64, hash string) error {
+	if _, err := r.pool.Exec(ctx,
+		`UPDATE accounts SET password_hash = $2 WHERE id = $1`, accountID, hash); err != nil {
+		return fmt.Errorf("postgres: set password hash: %w", err)
+	}
+	return nil
 }
 
 func (r *AccountsRepo) AttachProvider(ctx context.Context, accountID int64, p identity.Provider, subject string) error {
@@ -158,7 +187,7 @@ func scanAccount(row rowScanner) (identity.Account, error) {
 		displayName *string
 		status      string
 	)
-	err := row.Scan(&a.ID, &a.Email, &a.GoogleSub, &a.GitHubID, &displayName, &status, &a.CreatedAt)
+	err := row.Scan(&a.ID, &a.Email, &a.GoogleSub, &a.GitHubID, &a.PasswordHash, &displayName, &status, &a.CreatedAt)
 	if err != nil {
 		return identity.Account{}, err
 	}

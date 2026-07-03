@@ -34,6 +34,12 @@ type Config struct {
 	RateCreatePerHour      int
 	RateReportPerHour      int
 	ReportSuspendThreshold int
+	// RateLoginPerHour caps failed login attempts per email (FR-013, R5).
+	RateLoginPerHour int
+
+	// EmailAllowLocalhost accepts user@localhost for local dev and integration
+	// tests (R7). Empty/false in production.
+	EmailAllowLocalhost bool
 
 	SessionTTL   time.Duration
 	CookieSecure bool
@@ -59,6 +65,8 @@ func Load() (Config, error) {
 		RateCreatePerHour:      5,
 		RateReportPerHour:      5,
 		ReportSuspendThreshold: 5,
+		RateLoginPerHour:       5,
+		EmailAllowLocalhost:    getenv("EMAIL_ALLOW_LOCALHOST", "false") == "true",
 		SessionTTL:             30 * 24 * time.Hour,
 		CookieSecure:           getenv("COOKIE_SECURE", "true") == "true",
 	}
@@ -73,6 +81,7 @@ func Load() (Config, error) {
 		"RATE_CREATE_PER_HOUR":     &cfg.RateCreatePerHour,
 		"RATE_REPORT_PER_HOUR":     &cfg.RateReportPerHour,
 		"REPORT_SUSPEND_THRESHOLD": &cfg.ReportSuspendThreshold,
+		"RATE_LOGIN_PER_HOUR":      &cfg.RateLoginPerHour,
 	} {
 		if v := os.Getenv(name); v != "" {
 			n, err := strconv.Atoi(v)

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/oauth2"
@@ -253,4 +254,173 @@ func (a *app) handleLogout(c *gin.Context) {
 	}
 	a.clearSessionCookies(c)
 	c.Status(http.StatusNoContent)
+}
+
+// authBody is the request shape for register and login (FR-001/006).
+type authBody struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// Human-readable error messages for the email/password auth surface
+// (contracts/apid-auth.md). Specific per FR-012's "helpful without enabling
+// enumeration" rule: bad email format, weak password, and duplicate email are
+// distinct; the login credential mismatch stays generic.
+const (
+	msgBadEmail        = "That doesn't look like a valid email address. It needs an @ and a domain with a dot."
+	msgPwTooShort      = "Passwords must be at least 8 characters."
+	msgPwNoClasses     = "Passwords must use at least two of: lowercase, uppercase, digits, symbols."
+	msgPwTooLong       = "Passwords must be at most 1024 characters."
+	msgEmailTaken      = "An account with that email already exists. Sign in instead?"
+	msgInvalidCreds    = "That email and password combination didn't match an account."
+	msgAccountDisabled = "That account is disabled. Contact the operator if you believe this is a mistake."
+)
+
+// handleRegister creates a password-bearing account or attaches a password to
+// an existing OAuth-only account (FR-001, FR-004, Q3), then establishes a
+// session. The plain-text password never appears in any response or log
+// (FR-005, SC-004). CSRF-guarded (session-establishing, unsafe method).
+func (a *app) handleRegister(c *gin.Context) {
+	var body authBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		writeError(c, http.StatusBadRequest, "bad_request", "Send an email and a password.")
+		return
+	}
+	email, err := identity.ValidateEmail(body.Email, a.cfg.EmailAllowLocalhost)
+	if err != nil {
+		writeEmailError(c, err)
+		return
+	}
+
+	account, _, err := identity.RegisterOrAttach(c.Request.Context(), a.accounts, email, body.Password)
+	switch {
+	case err == nil:
+		// fall through to session establishment
+	case isPasswordErrorWithCode(c, err):
+		return
+	case errors.Is(err, identity.ErrEmailTaken):
+		writeError(c, http.StatusConflict, "email_taken", msgEmailTaken)
+		return
+	case errors.Is(err, identity.ErrAccountDisabled):
+		writeError(c, http.StatusForbidden, "account_disabled", msgAccountDisabled)
+		return
+	default:
+		a.logger.Error("register failed", "error", err)
+		writeError(c, http.StatusInternalServerError, "internal", "Registration didn't complete. Please try again.")
+		return
+	}
+
+	if err := a.establishSession(c, account.ID); err != nil {
+		writeError(c, http.StatusInternalServerError, "internal", "Registration didn't complete. Please try again.")
+		return
+	}
+	a.logger.Info("register", "outcome", "created_or_attached", "account", account.ID)
+	c.JSON(http.StatusCreated, gin.H{"account": gin.H{
+		"email":      account.Email,
+		"created_at": account.CreatedAt,
+	}})
+}
+
+// handleLogin authenticates an email/password pair (FR-006) and establishes a
+// session. The unregistered-email and wrong-password cases are deliberately
+// indistinguishable in wording and timing (FR-008/009/012, ADR-010): both
+// return the generic invalid_credentials message, and the unregistered-email
+// path runs a dummy bcrypt compare so its timing matches a real verify.
+// Failed attempts are rate-limited per email (FR-013).
+func (a *app) handleLogin(c *gin.Context) {
+	var body authBody
+	if err := c.ShouldBindJSON(&body); err != nil {
+		writeError(c, http.StatusBadRequest, "bad_request", "Send an email and a password.")
+		return
+	}
+	email, err := identity.ValidateEmail(body.Email, a.cfg.EmailAllowLocalhost)
+	if err != nil {
+		writeEmailError(c, err)
+		return
+	}
+
+	// Rate limit BEFORE the bcrypt path so a guessing attacker is throttled
+	// regardless of outcome (FR-013). Keyed by normalized email.
+	allowed, retryAfter, err := a.loginLimiter.Allow(c.Request.Context(), email, time.Now().UTC())
+	if err != nil {
+		a.logger.Error("login rate limit check failed", "error", err)
+		writeError(c, http.StatusInternalServerError, "internal", "Sign-in didn't complete. Please try again.")
+		return
+	}
+	if !allowed {
+		writeRateLimited(c, retryAfter)
+		return
+	}
+
+	account, ok, err := identity.Authenticate(c.Request.Context(), a.accounts, email, body.Password)
+	if err != nil {
+		a.logger.Error("authenticate failed", "error", err)
+		writeError(c, http.StatusInternalServerError, "internal", "Sign-in didn't complete. Please try again.")
+		return
+	}
+	if !ok || account.Status == identity.AccountDisabled {
+		// Generic, enumeration-resistant failure (FR-008/009/012).
+		a.logger.Info("login", "outcome", "failed_generic", "account", account.ID)
+		writeError(c, http.StatusUnauthorized, "invalid_credentials", msgInvalidCreds)
+		return
+	}
+
+	if err := a.establishSession(c, account.ID); err != nil {
+		writeError(c, http.StatusInternalServerError, "internal", "Sign-in didn't complete. Please try again.")
+		return
+	}
+	a.logger.Info("login", "outcome", "success", "account", account.ID)
+	c.JSON(http.StatusOK, gin.H{"account": gin.H{
+		"email":      account.Email,
+		"created_at": account.CreatedAt,
+	}})
+}
+
+// establishSession mints a session and installs the session + CSRF cookies.
+// Shared by register and login (FR-010, ADR-006).
+func (a *app) establishSession(c *gin.Context, accountID int64) error {
+	sessionToken, err := a.sessions.Create(c.Request.Context(), accountID)
+	if err != nil {
+		a.logger.Error("create session failed", "error", err)
+		return err
+	}
+	return a.setSessionCookies(c, sessionToken)
+}
+
+// writeEmailError maps a coded email-format failure to the 400 bad_email_format
+// response with the contract's human-readable message (FR-002/007).
+func writeEmailError(c *gin.Context, err error) {
+	writeError(c, http.StatusBadRequest, "bad_email_format", msgBadEmail)
+}
+
+// isPasswordErrorWithCode maps a coded password-strength failure to the
+// 400 weak_password_<code> response with a specific message (FR-003). Returns
+// true when the error was a password-strength failure (and the response has
+// been written).
+func isPasswordErrorWithCode(c *gin.Context, err error) bool {
+	code, ok := identity.IsPasswordError(err)
+	if !ok {
+		return false
+	}
+	msg := msgPwNoClasses
+	switch code {
+	case identity.PasswordTooShort:
+		msg = msgPwTooShort
+	case identity.PasswordTooLong:
+		msg = msgPwTooLong
+	}
+	writeError(c, http.StatusBadRequest, "weak_password_"+code, msg)
+	return true
+}
+
+// writeRateLimited renders the 429 rate_limited response with a concrete
+// Retry-After (FR-013).
+func writeRateLimited(c *gin.Context, retryAfter time.Duration) {
+	mins := int(retryAfter.Minutes())
+	if mins < 1 {
+		mins = 1
+	}
+	c.Header("Retry-After", strconv.Itoa(int(retryAfter.Round(time.Second).Seconds())))
+	writeError(c, http.StatusTooManyRequests, "rate_limited",
+		"Slow down — you can try again in "+strconv.Itoa(mins)+" minute(s).")
 }

@@ -66,6 +66,25 @@ func (f *fakeStore) AttachProvider(_ context.Context, accountID int64, p Provide
 	return errors.New("account not found")
 }
 
+// CreateWithPassword and SetPasswordHash make fakeStore a CredentialStore for
+// the email/password unit tests (T011/T018).
+func (f *fakeStore) CreateWithPassword(_ context.Context, email, passwordHash string) (Account, error) {
+	f.nextID++
+	a := Account{ID: f.nextID, Email: email, PasswordHash: &passwordHash, Status: AccountActive}
+	f.accounts = append(f.accounts, a)
+	return a, nil
+}
+
+func (f *fakeStore) SetPasswordHash(_ context.Context, accountID int64, hash string) error {
+	for i := range f.accounts {
+		if f.accounts[i].ID == accountID {
+			f.accounts[i].PasswordHash = &hash
+			return nil
+		}
+	}
+	return errors.New("account not found")
+}
+
 func TestSignInMatchingRules(t *testing.T) {
 	ctx := context.Background()
 
@@ -160,3 +179,57 @@ func TestSignInMatchingRules(t *testing.T) {
 		}
 	})
 }
+
+// T018: Authenticate returns ok=false for both an unregistered email and a
+// wrong password (the caller renders the same generic message — FR-012), and
+// ok=true only for the correct password. The unregistered-email path runs a
+// dummy bcrypt compare so its timing matches a real wrong-password verify.
+func TestAuthenticateEnumerationResistance(t *testing.T) {
+	ctx := context.Background()
+	store := &fakeStore{}
+
+	// Seed one account with a password.
+	hashed, err := HashPassword("correct-horse-7")
+	if err != nil {
+		t.Fatalf("hash: %v", err)
+	}
+	_, err = store.CreateWithPassword(ctx, "user@example.com", hashed)
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	cases := []struct {
+		name     string
+		email    string
+		password string
+		wantOK   bool
+	}{
+		{"correct password", "user@example.com", "correct-horse-7", true},
+		{"wrong password", "user@example.com", "wrong-password-1", false},
+		{"unregistered email", "nobody@example.com", "correct-horse-7", false},
+		{"OAuth-only account (no password) does not leak", "oauth@example.com", "anything-1", false},
+	}
+
+	// Seed an OAuth-only account (no password) to verify it fails generically.
+	store.nextID++
+	store.accounts = append(store.accounts, Account{
+		ID: store.nextID, Email: "oauth@example.com", GoogleSub: ptrString("g-1"), Status: AccountActive,
+	})
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			acct, ok, err := Authenticate(ctx, store, tc.email, tc.password)
+			if err != nil {
+				t.Fatalf("Authenticate(%q): %v", tc.email, err)
+			}
+			if ok != tc.wantOK {
+				t.Fatalf("Authenticate(%q) ok = %v, want %v", tc.email, ok, tc.wantOK)
+			}
+			if !ok && acct.ID != 0 {
+				t.Fatalf("Authenticate(%q) returned a populated account on failure — must be zero (FR-012)", tc.email)
+			}
+		})
+	}
+}
+
+func ptrString(s string) *string { return &s }

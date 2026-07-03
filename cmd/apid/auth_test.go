@@ -79,8 +79,10 @@ func newAuthHarness(t *testing.T) *authHarness {
 		OAuthRedirectBase:  "http://web.test",
 		OAuthOverrideBase:  fake.srv.URL,
 		RateCreatePerHour:  5, RateReportPerHour: 5, ReportSuspendThreshold: 5,
-		SessionTTL:   3600e9,
-		CookieSecure: false,
+		RateLoginPerHour:    5,
+		EmailAllowLocalhost: true,
+		SessionTTL:          3600e9,
+		CookieSecure:        false,
 	}
 
 	application := buildApp(cfg, obs.NewLogger("apid-test"), pool, rdb)

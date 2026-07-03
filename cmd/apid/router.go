@@ -31,6 +31,7 @@ type linksRepository interface {
 type accountsRepository interface {
 	identity.AccountStore
 	identity.AccountEraser
+	identity.CredentialStore
 	FindByID(ctx context.Context, id int64) (*identity.Account, error)
 	DisableAccount(ctx context.Context, accountID int64) (tombstonedSlugs []string, err error)
 }
@@ -64,6 +65,7 @@ type app struct {
 	sessions      sessionStore
 	createLimiter rateLimiter
 	reportLimiter rateLimiter
+	loginLimiter  rateLimiter
 	invalidator   cacheInvalidator
 	states        nonceStore
 	providers     map[string]*oauthProvider
@@ -98,6 +100,7 @@ func buildApp(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb *r
 		sessions:      redisx.NewSessionStore(rdb, cfg.SessionTTL),
 		createLimiter: redisx.NewSlidingWindow(rdb, "rl:create", cfg.RateCreatePerHour, time.Hour),
 		reportLimiter: redisx.NewSlidingWindow(rdb, "rl:report", cfg.RateReportPerHour, time.Hour),
+		loginLimiter:  redisx.NewSlidingWindow(rdb, "rl:login", cfg.RateLoginPerHour, time.Hour),
 		invalidator: cache.New(rdb, func(ctx context.Context, slug string) (*cache.Entry, error) {
 			l, err := linksRepo.GetBySlug(ctx, slug)
 			if err != nil || l == nil {
@@ -142,6 +145,8 @@ func newRouter(a *app) *gin.Engine {
 	auth.GET("/:provider/start", a.handleAuthStart)
 	auth.GET("/:provider/callback", a.handleAuthCallback)
 	auth.POST("/logout", a.handleLogout)
+	auth.POST("/register", a.handleRegister)
+	auth.POST("/login", a.handleLogin)
 
 	return router
 }

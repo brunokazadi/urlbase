@@ -41,10 +41,10 @@ Extension to the existing monorepo: Go module at repo root (`cmd/`, `internal/`)
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T004 `internal/identity/password.go`: `HashPassword(plain) → string` (bcrypt cost 12), `VerifyPassword(plain, hash) → bool`, and `DummyCompare()` for the enumeration-resistant unregistered-email path; localize the `x/crypto/bcrypt` import here
-- [ ] T005 `internal/identity/email.go`: `ValidateEmail(string) → (normalized string, error)` — exactly one `@`, non-empty local part, host with a dot (or a dev override), no whitespace; lowercase-normalize
-- [ ] T006 `internal/identity/password.go` (extend): `PasswordStrength(plain) → error` — 8–1024 chars, ≥2 of {lowercase, uppercase, digits, symbols}, with a distinct coded error per failing rule
-- [ ] T007 Extend `internal/platform/postgres/accounts_repo.go`: `SetPasswordHash(ctx, accountID, hash)`, `GetPasswordHash(ctx, accountID) → (hash string, hasPassword bool, err)`, and extend `scanAccount` to read `password_hash`
+- [X] T004 `internal/identity/password.go`: `HashPassword(plain) → string` (bcrypt cost 12), `VerifyPassword(plain, hash) → bool`, and `DummyCompare()` for the enumeration-resistant unregistered-email path; localize the `x/crypto/bcrypt` import here
+- [X] T005 `internal/identity/email.go`: `ValidateEmail(string) → (normalized string, error)` — exactly one `@`, non-empty local part, host with a dot (or a dev override), no whitespace; lowercase-normalize
+- [X] T006 `internal/identity/password.go` (extend): `PasswordStrength(plain) → error` — 8–1024 chars, ≥2 of {lowercase, uppercase, digits, symbols}, with a distinct coded error per failing rule
+- [X] T007 Extend `internal/platform/postgres/accounts_repo.go`: `SetPasswordHash(ctx, accountID, hash)`, `GetPasswordHash(ctx, accountID) → (hash string, hasPassword bool, err)`, and extend `scanAccount` to read `password_hash`
 
 **Checkpoint**: Foundation ready — user story implementation can now begin
 
@@ -58,19 +58,19 @@ Extension to the existing monorepo: Go module at repo root (`cmd/`, `internal/`)
 
 ### Tests for User Story 1 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T008 [P] [US1] Table-driven unit tests: `HashPassword`/`VerifyPassword` round-trip, wrong-password returns false, cost-12 hash shape in `internal/identity/password_test.go`
-- [ ] T009 [P] [US1] Table-driven unit tests: `PasswordStrength` rejects too-short, too-long, and single-class passwords with distinct codes; accepts valid ones in `internal/identity/password_test.go`
-- [ ] T010 [P] [US1] Table-driven unit tests: `ValidateEmail` rejects missing-`@`, no-dot domain, whitespace, empty; accepts valid and lowercases in `internal/identity/email_test.go`
-- [ ] T011 [P] [US1] Integration test (testcontainers): `RegisterOrAttach` creates a new account when the email is free; attaches the password to an existing OAuth account when the email matches (Q3), preserving `google_sub`/`github_id`; a uniqueness-constraint race resolves to exactly one account in `internal/identity/account_test.go`
-- [ ] T012 [P] [US1] Security assertion test: after a successful registration, no log line or response body in the captured run contains the submitted plain-text password (grep-based) in `internal/identity/account_test.go`
+- [X] T008 [P] [US1] Table-driven unit tests: `HashPassword`/`VerifyPassword` round-trip, wrong-password returns false, cost-12 hash shape in `internal/identity/password_test.go`
+- [X] T009 [P] [US1] Table-driven unit tests: `PasswordStrength` rejects too-short, too-long, and single-class passwords with distinct codes; accepts valid ones in `internal/identity/password_test.go`
+- [X] T010 [P] [US1] Table-driven unit tests: `ValidateEmail` rejects missing-`@`, no-dot domain, whitespace, empty; accepts valid and lowercases in `internal/identity/email_test.go`
+- [X] T011 [P] [US1] Integration test (testcontainers): `RegisterOrAttach` creates a new account when the email is free; attaches the password to an existing OAuth account when the email matches (Q3), preserving `google_sub`/`github_id`; a uniqueness-constraint race resolves to exactly one account in `internal/identity/account_test.go`
+- [X] T012 [P] [US1] Security assertion test: after a successful registration, no log line or response body in the captured run contains the submitted plain-text password (grep-based) in `internal/identity/account_test.go`
 
 ### Implementation for User Story 1
 
-- [ ] T013 [US1] `internal/identity/account.go` (extend): `RegisterOrAttach(ctx, store, email, plainPassword) → (Account, created, error)` — validate email + password, hash, find-by-email, attach-or-create per Q3
-- [ ] T014 [US1] apid `POST /auth/register` handler in `cmd/apid/auth_handlers.go`: validate, call `RegisterOrAttach`, establish session via the existing `SessionStore`, set session+CSRF cookies, redirect to `/dashboard`; distinct errors per `contracts/apid-auth.md` (bad_email_format, weak_password_*, email_taken when an existing password is already set)
-- [ ] T015 [US1] Register the route `POST /auth/register` in `cmd/apid/router.go`
-- [ ] T016 [US1] web `/register` page in `web/app/register/page.tsx`: email + password form, per-error rendering, link to `/signin` and `/login`; success lands on `/dashboard`
-- [ ] T017 [US1] Add a "register with email" link to the existing `web/app/signin/page.tsx` pointing at `/register`
+- [X] T013 [US1] `internal/identity/account.go` (extend): `RegisterOrAttach(ctx, store, email, plainPassword) → (Account, created, error)` — validate email + password, hash, find-by-email, attach-or-create per Q3
+- [X] T014 [US1] apid `POST /auth/register` handler in `cmd/apid/auth_handlers.go`: validate, call `RegisterOrAttach`, establish session via the existing `SessionStore`, set session+CSRF cookies, redirect to `/dashboard`; distinct errors per `contracts/apid-auth.md` (bad_email_format, weak_password_*, email_taken when an existing password is already set)
+- [X] T015 [US1] Register the route `POST /auth/register` in `cmd/apid/router.go`
+- [X] T016 [US1] web `/register` page in `web/app/register/page.tsx`: email + password form, per-error rendering, link to `/signin` and `/login`; success lands on `/dashboard`
+- [X] T017 [US1] Add a "register with email" link to the existing `web/app/signin/page.tsx` pointing at `/register`
 
 **Checkpoint**: US1 functional — a visitor can register and land signed-in; the password is hashed
 
@@ -84,16 +84,16 @@ Extension to the existing monorepo: Go module at repo root (`cmd/`, `internal/`)
 
 ### Tests for User Story 2 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T018 [P] [US2] Unit test: `Authenticate` returns the same generic failure for an unregistered email and a wrong password, and the dummy-compare path runs in time comparable to a real verify in `internal/identity/account_test.go`
-- [ ] T019 [P] [US2] Integration test (testcontainers): `POST /auth/login` succeeds and sets the session cookie; wrong password and unregistered email both return `401 invalid_credentials` with identical wording; bad email format returns `400 bad_email_format` in `cmd/apid/auth_test.go`
-- [ ] T020 [P] [US2] Integration test (testcontainers): 6th failed login against one email in an hour returns `429 rate_limited` with a concrete `Retry-After` (reuses the `SlidingWindow` pattern) in `cmd/apid/auth_test.go`
+- [X] T018 [P] [US2] Unit test: `Authenticate` returns the same generic failure for an unregistered email and a wrong password, and the dummy-compare path runs in time comparable to a real verify in `internal/identity/account_test.go`
+- [X] T019 [P] [US2] Integration test (testcontainers): `POST /auth/login` succeeds and sets the session cookie; wrong password and unregistered email both return `401 invalid_credentials` with identical wording; bad email format returns `400 bad_email_format` in `cmd/apid/auth_test.go`
+- [X] T020 [P] [US2] Integration test (testcontainers): 6th failed login against one email in an hour returns `429 rate_limited` with a concrete `Retry-After` (reuses the `SlidingWindow` pattern) in `cmd/apid/auth_test.go`
 
 ### Implementation for User Story 2
 
-- [ ] T021 [US2] `internal/identity/account.go` (extend): `Authenticate(ctx, store, email, plainPassword) → (Account, ok, error)` — validate email, find-by-email; if not found, run `DummyCompare()` then return `ok=false`; if found, `VerifyPassword` and return `ok` accordingly
-- [ ] T022 [US2] apid `POST /auth/login` handler in `cmd/apid/auth_handlers.go`: validate email, apply the failed-login rate limit (reuse `redisx.NewSlidingWindow`, keyed by normalized email, prefix `rl:login`), call `Authenticate`; on success establish session + cookies; on failure return the generic `401 invalid_credentials` message; on rate-limit return `429` + `Retry-After`
-- [ ] T023 [US2] Register the route `POST /auth/login` in `cmd/apid/router.go`; wire the login rate limiter into `buildApp` (new `SlidingWindow` keyed by email, config-overridable threshold)
-- [ ] T024 [US2] web `/login` page in `web/app/login/page.tsx`: email + password form, generic error rendering for `invalid_credentials`, specific rendering for `bad_email_format` and `rate_limited`; link to `/register` and `/signin`
+- [X] T021 [US2] `internal/identity/account.go` (extend): `Authenticate(ctx, store, email, plainPassword) → (Account, ok, error)` — validate email, find-by-email; if not found, run `DummyCompare()` then return `ok=false`; if found, `VerifyPassword` and return `ok` accordingly
+- [X] T022 [US2] apid `POST /auth/login` handler in `cmd/apid/auth_handlers.go`: validate email, apply the failed-login rate limit (reuse `redisx.NewSlidingWindow`, keyed by normalized email, prefix `rl:login`), call `Authenticate`; on success establish session + cookies; on failure return the generic `401 invalid_credentials` message; on rate-limit return `429` + `Retry-After`
+- [X] T023 [US2] Register the route `POST /auth/login` in `cmd/apid/router.go`; wire the login rate limiter into `buildApp` (new `SlidingWindow` keyed by email, config-overridable threshold)
+- [X] T024 [US2] web `/login` page in `web/app/login/page.tsx`: email + password form, generic error rendering for `invalid_credentials`, specific rendering for `bad_email_format` and `rate_limited`; link to `/register` and `/signin`
 
 **Checkpoint**: US2 functional — returning users can log in; enumeration is resisted; brute force is throttled
 
