@@ -1,0 +1,35 @@
+# Go
+*.exe
+*.test
+*.out
+coverage.out
+coverage.html
+
+# Node / Next.js
+node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.log
+npm-debug.log*
+
+# Env & secrets
+.env
+.env.*
+!deploy/example.env
+
+# Test artifacts
+web/test-results/
+web/playwright-report/
+web/blob-report/
+
+# GeoIP databases (licensed downloads; test fixture is checked in)
+deploy/geoip/*.mmdb
+!deploy/geoip/test-fixture.mmdb
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.idea/

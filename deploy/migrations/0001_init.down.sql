@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS reports;
+DROP TABLE IF EXISTS click_events;
+DROP TABLE IF EXISTS links;
+DROP TABLE IF EXISTS accounts;
+DROP TYPE IF EXISTS report_state;
+DROP TYPE IF EXISTS account_state;
+DROP TYPE IF EXISTS screening_state;
+DROP TYPE IF EXISTS link_status;
