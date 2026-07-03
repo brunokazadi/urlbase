@@ -14,8 +14,10 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"urlbase/internal/analytics"
 	"urlbase/internal/platform/cache"
 	"urlbase/internal/platform/config"
+	"urlbase/internal/platform/geoip"
 	"urlbase/internal/platform/obs"
 	"urlbase/internal/platform/postgres"
 	"urlbase/internal/platform/redisx"
@@ -61,6 +63,7 @@ func main() {
 			return nil, nil
 		}
 		return &cache.Entry{
+			LinkID:      link.ID,
 			Destination: link.Destination,
 			Status:      link.Status,
 			ExpiresAt:   link.ExpiresAt,
@@ -68,11 +71,33 @@ func main() {
 		}, nil
 	})
 
+	// Click pipeline (ADR-005): buffered worker batching into PostgreSQL.
+	// Recording never delays the redirect (FR-038); flush ≤ 10s keeps
+	// freshness inside 60s (FR-037). Bounded loss on abnormal crash.
+	clicks := postgres.NewClicksRepo(pool)
+	worker := analytics.NewWorker(clicks, logger, 10_000, 10*time.Second, 500)
+	go worker.Run(ctx)
+	defer func() {
+		// The worker's Run drains on ctx cancellation; nothing extra needed.
+	}()
+
+	geo, err := geoip.Open(cfg.GeoIPDBPath)
+	if err != nil {
+		logger.Warn("geoip unavailable; country breakdowns will show unknown", "error", err)
+	}
+	if geo != nil {
+		defer func() { _ = geo.Close() }()
+	}
+
 	reg := obs.NewRegistry()
 	router := newRouter(routerDeps{
-		Resolver: resolver,
-		Logger:   logger,
-		Metrics:  newMetrics(reg),
+		Resolver:   resolver,
+		Logger:     logger,
+		Metrics:    newMetrics(reg),
+		Emitter:    worker,
+		Bots:       analytics.NewBotDetector(),
+		Geo:        geo,
+		PublicHost: cfg.PublicBaseURL.Hostname(),
 	})
 
 	router.GET("/healthz", func(c *gin.Context) {

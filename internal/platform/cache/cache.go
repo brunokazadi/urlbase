@@ -18,6 +18,7 @@ import (
 // Entry is the cached view of a link: exactly what redirect-time evaluation
 // and the preview page need, and nothing more.
 type Entry struct {
+	LinkID      int64        `json:"i,omitempty"`
 	Destination string       `json:"d"`
 	Status      links.Status `json:"s"`
 	ExpiresAt   *time.Time   `json:"e,omitempty"`

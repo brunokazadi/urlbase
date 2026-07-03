@@ -298,7 +298,8 @@ export default function DashboardPage() {
                       {link.expires_at
                         ? `Expires ${new Date(link.expires_at).toLocaleDateString()}`
                         : "Permanent"}{" "}
-                      · {link.total_clicks} clicks
+                      · {link.total_clicks} clicks ·{" "}
+                      <a href={`/dashboard/${link.slug}/analytics`}>Analytics</a>
                     </div>
                     {inactive && (
                       <div

@@ -162,19 +162,19 @@ Monorepo per plan.md: Go module at repo root (`cmd/`, `internal/`), Next.js in
 
 ### Tests for User Story 4 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T062 [P] [US4] Table-driven unit tests: crawler exclusion list + interface (FR-036) in `internal/analytics/bots_test.go`
-- [ ] T063 [P] [US4] Table-driven unit tests: source classification — Referer → registrable domain, absent/garbage → direct (FR-034, R9) in `internal/analytics/source_test.go`
-- [ ] T064 [P] [US4] Integration test: click worker — batch insert, flush ≤10s, graceful drain on shutdown, bounded buffer drop metric (ADR-005; FR-037/038; k6 in T076 corroborates the never-delays-redirect property) in `internal/analytics/worker_test.go`
-- [ ] T065 [P] [US4] Integration test: schema + rows contain no IP/UA/identifier columns; country "unknown" fallback (FR-035, FR-034) in `internal/platform/postgres/clicks_repo_test.go`
-- [ ] T066 [P] [US4] Playwright e2e: click → analytics visible within a minute; zero-state shows zeroed windows (FR-033) in `web/e2e/analytics.spec.ts`
+- [X] T062 [P] [US4] Table-driven unit tests: crawler exclusion list + interface (FR-036) in `internal/analytics/bots_test.go`
+- [X] T063 [P] [US4] Table-driven unit tests: source classification — Referer → registrable domain, absent/garbage → direct (FR-034, R9) in `internal/analytics/source_test.go`
+- [X] T064 [P] [US4] Integration test: click worker — batch insert, flush ≤10s, graceful drain on shutdown, bounded buffer drop metric (ADR-005; FR-037/038; k6 in T076 corroborates the never-delays-redirect property) in `internal/analytics/worker_test.go`
+- [X] T065 [P] [US4] Integration test: schema + rows contain no IP/UA/identifier columns; country "unknown" fallback (FR-035, FR-034) in `internal/platform/postgres/clicks_repo_test.go`
+- [X] T066 [P] [US4] Playwright e2e: click → analytics visible within a minute; zero-state shows zeroed windows (FR-033) in `web/e2e/analytics.spec.ts`
 
 ### Implementation for User Story 4
 
-- [ ] T067 [US4] `internal/analytics`: click event model, window/breakdown queries, BotDetector interface + embedded list, source classifier in `internal/analytics/{analytics.go,bots.go,source.go}`
-- [ ] T068 [P] [US4] GeoLite2 adapter — in-request country lookup, IP never persisted (R17) in `internal/platform/geoip/geoip.go`
-- [ ] T069 [US4] redirectd click emission + buffered async worker (bounded buffer, ≤10s flush, lifecycle drain, depth/drop metrics) batching into PostgreSQL + total_clicks counter (ADR-005) in `cmd/redirectd/clicks.go`, `internal/analytics/worker.go`
-- [ ] T070 [US4] apid `GET /api/links/{slug}/analytics` (7d/30d, sources, countries, lifetime total) + web dashboard analytics view with zero state in `cmd/apid/analytics_handlers.go`, `web/app/dashboard/analytics/`
-- [ ] T071 [US4] Author ADR-005 (pipeline shape, flush bound, loss semantics) in `docs/adr/005-click-pipeline.md`
+- [X] T067 [US4] `internal/analytics`: click event model, window/breakdown queries, BotDetector interface + embedded list, source classifier in `internal/analytics/{analytics.go,bots.go,source.go}`
+- [X] T068 [P] [US4] GeoLite2 adapter — in-request country lookup, IP never persisted (R17) in `internal/platform/geoip/geoip.go`
+- [X] T069 [US4] redirectd click emission + buffered async worker (bounded buffer, ≤10s flush, lifecycle drain, depth/drop metrics) batching into PostgreSQL + total_clicks counter (ADR-005) in `cmd/redirectd/clicks.go`, `internal/analytics/worker.go`
+- [X] T070 [US4] apid `GET /api/links/{slug}/analytics` (7d/30d, sources, countries, lifetime total) + web dashboard analytics view with zero state in `cmd/apid/analytics_handlers.go`, `web/app/dashboard/analytics/`
+- [X] T071 [US4] Author ADR-005 (pipeline shape, flush bound, loss semantics) in `docs/adr/005-click-pipeline.md`
 
 **Checkpoint**: All four stories independently functional
 

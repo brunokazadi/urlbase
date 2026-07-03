@@ -6,14 +6,17 @@ import (
 	"html/template"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
 
+	"urlbase/internal/analytics"
 	"urlbase/internal/links"
 	"urlbase/internal/platform/cache"
+	"urlbase/internal/platform/geoip"
 )
 
 // resolver is the read-path capability this handler needs; the cache tiering
@@ -22,10 +25,31 @@ type resolver interface {
 	Resolve(ctx context.Context, slug string) (*cache.Entry, string, error)
 }
 
+// clickEmitter records a click without delaying the redirect (FR-038). The
+// analytics.Worker satisfies it.
+type clickEmitter interface {
+	Emit(e analytics.ClickEvent)
+}
+
+// botDetector excludes known crawlers from counts (FR-036).
+type botDetector interface {
+	IsBot(userAgent string) bool
+}
+
+// countryLookup derives a country code in-request; the address is never
+// persisted (FR-035).
+type countryLookup interface {
+	Country(ip net.IP) string
+}
+
 type routerDeps struct {
-	Resolver resolver
-	Logger   *slog.Logger
-	Metrics  *metrics
+	Resolver   resolver
+	Logger     *slog.Logger
+	Metrics    *metrics
+	Emitter    clickEmitter
+	Bots       botDetector
+	Geo        countryLookup
+	PublicHost string
 }
 
 //go:embed pages/*.html
@@ -103,7 +127,32 @@ func handleSlug(deps routerDeps) gin.HandlerFunc {
 		c.Header("Cache-Control", "private, no-cache")
 		c.Redirect(http.StatusFound, entry.Destination)
 		deps.Metrics.redirectLatency.WithLabelValues(tier).Observe(time.Since(start).Seconds())
+		emitClick(c, deps, entry)
 	}
+}
+
+// emitClick records a click for an active redirect. Known crawlers are
+// excluded (FR-036); the visitor's address is used only in-request to derive
+// a country and is never stored (FR-035). Recording never delays the
+// redirect — Emit is non-blocking (FR-038, ADR-005).
+func emitClick(c *gin.Context, deps routerDeps, entry *cache.Entry) {
+	if deps.Emitter == nil || deps.Bots == nil {
+		return
+	}
+	if deps.Bots.IsBot(c.GetHeader("User-Agent")) {
+		return
+	}
+	ip := geoip.ParseIP(c.ClientIP())
+	country := analytics.CountryUnknown
+	if deps.Geo != nil {
+		country = deps.Geo.Country(ip)
+	}
+	deps.Emitter.Emit(analytics.ClickEvent{
+		LinkID:    entry.LinkID,
+		ClickedAt: time.Now().UTC(),
+		Source:    analytics.ClassifySource(c.GetHeader("Referer")),
+		Country:   country,
+	})
 }
 
 // renderPreview shows the inspection page (FR-029): destination in both IDN

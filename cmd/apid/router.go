@@ -70,7 +70,12 @@ type app struct {
 	screener      safety.Screener
 	reports       safety.ReportsRepo
 	recheck       safety.RecheckRepo
+	clicks        analyticsQuerier
 }
+
+// postgresWindowStats is aliased so analytics_handlers doesn't import the
+// postgres adapter directly (Constitution IV: the domain owns the shape).
+type postgresWindowStats = postgres.WindowStats
 
 // screeningAdapter wraps a Screener plus the apid pieces needed to act on a
 // verdict at creation time (mark pending, invalidate on suspend).
@@ -105,6 +110,7 @@ func buildApp(cfg config.Config, logger *slog.Logger, pool *pgxpool.Pool, rdb *r
 		screener:  safety.NewScreenerOrDefault(cfg.SafeBrowsingAPIKey, safebrowsing.New),
 		reports:   postgres.NewReportsRepo(pool),
 		recheck:   postgres.NewRecheckRepo(pool),
+		clicks:    postgres.NewClicksRepo(pool),
 	}
 }
 
@@ -122,6 +128,7 @@ func newRouter(a *app) *gin.Engine {
 	api.GET("/me", a.handleMe)
 	api.DELETE("/me", a.handleDeleteAccount)
 	api.POST("/reports", a.handleReport)
+	api.GET("/links/:slug/analytics", a.handleAnalytics)
 
 	// Operator routes (private, token-gated). Not exposed publicly.
 	ops := router.Group("/ops", a.operatorGuard())
