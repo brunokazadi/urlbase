@@ -31,7 +31,7 @@
 
 ## Notes
 
-- Both clarifications resolved 2026-07-03:
+- Three clarifications resolved 2026-07-03:
   - **FR-015 conflict**: maintainer chose to amend FR-015 to allow passwords
     alongside Google/GitHub. The amendment is a separate PR to
     `specs/001-…/spec.md` (rationale + impact assessment) and MUST land before
@@ -40,4 +40,8 @@
   - **Enumeration posture (FR-012)**: generic enumeration-resistant login
     message — "unregistered email" and "incorrect password" use identical
     wording and indistinguishable timing.
+  - **OAuth/password account merge (FR-004)**: a password registration using an
+    email that already has an OAuth account attaches the password to that
+    existing account (one account per email, consistent with FR-019); no
+    second account is created.
 - The spec is ready for `/speckit-plan` once the FR-015 amendment has landed.

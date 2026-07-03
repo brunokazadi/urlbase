@@ -23,6 +23,7 @@
 
 - Q: This feature contradicts FR-015 ("no passwords exist anywhere in the product"). How should the conflict be resolved? → A: Amend FR-015 to allow passwords alongside Google/GitHub. The amendment is a separate PR to `specs/001-…/spec.md` (rationale + impact assessment) and MUST land before implementation; the privacy page (FR-040) is updated to disclose password-credential handling.
 - Q: Should login reveal whether an email is registered (the account-enumeration trade-off)? → A: Generic enumeration-resistant message — login failures for "unregistered email" and "incorrect password" use identical wording and indistinguishable timing, so an attacker cannot confirm whether an email is registered.
+- Q: When a password registration uses an email that already has an OAuth account, what happens? → A: Attach the password to the existing account (one account per email, consistent with `specs/001-…` FR-019). The user can then sign in either way; no second account is created.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -84,6 +85,7 @@ A signed-in user ends their session.
 - **Duplicate email on registration**: refused with a sign-in invitation (no partial account created).
 - **Incorrect password on login**: refused; the message does not confirm or deny the email's existence to an attacker (see Assumptions on enumeration resistance).
 - **Concurrent registration of the same email**: exactly one account is kept; the other registrant is told the email is taken.
+- **Password added to an existing OAuth account**: a visitor who signs in via Google and later registers with the same email + a password gets the password attached to their existing account; they can then sign in either way. No second account is created, and the OAuth identity is preserved.
 - **Session expiry**: an expired session behaves like a logged-out user — protected pages redirect to login.
 - **Empty or whitespace-only fields**: rejected with a specific "this field is required" message.
 - **Very long inputs**: rejected with a specific length message rather than crashing or truncating.
@@ -95,7 +97,7 @@ A signed-in user ends their session.
 - **FR-001**: The system MUST allow a visitor to register an account by submitting an email address and a password.
 - **FR-002**: The system MUST validate the email format at registration and reject badly formatted addresses with a specific, human-readable message naming the problem.
 - **FR-003**: The system MUST enforce password strength rules at registration and reject weak passwords with a specific message stating which rule was failed.
-- **FR-004**: The system MUST refuse to create a second account for an already-registered email, with a message that invites the visitor to sign in instead.
+- **FR-004**: The system MUST refuse to create a second account for an already-registered email, with a message that invites the visitor to sign in instead. If the existing account was created via OAuth (Google/GitHub) and the visitor now registers with the same email and a password, the system MUST attach the password to that existing account rather than create a new one — one account per email, consistent with `specs/001-…` FR-019 — after verifying the visitor controls the email (see Assumptions on email verification).
 - **FR-005**: The system MUST store passwords only in hashed form using a deliberately slow, salted hashing approach; the plain-text password MUST never be persisted, logged, or returned in any response.
 - **FR-006**: The system MUST allow a registered user to log in by submitting their email and password.
 - **FR-007**: The system MUST validate the email format at login and reject badly formatted addresses with a specific message.
@@ -108,7 +110,7 @@ A signed-in user ends their session.
 
 ### Key Entities
 
-- **User Account**: an identity keyed by a unique email address, holding a hashed password and the data needed to operate a session.
+- **User Account**: an identity keyed by a unique email address, holding an optional hashed password and optional OAuth provider identities (Google/GitHub). One account per email; an account may carry any combination of these sign-in methods.
 - **Session**: the signed-in state established after login or registration, revocable on logout.
 - **Credential (hashed password)**: the stored verifier — a salted hash of the password; never the password itself.
 
