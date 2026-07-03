@@ -373,3 +373,53 @@ func decodeErrorCode(t *testing.T, body []byte) string {
 	}
 	return got.Error.Code
 }
+
+// TestIntegrationPasswordLogout: a password-auth session is revoked on logout
+// and the next request to a protected endpoint is 401 (FR-010/011, T025).
+func TestIntegrationPasswordLogout(t *testing.T) {
+	h := newPasswordAuthHarness(t)
+	client := h.freshClient(t)
+
+	// Register → signed in (session + CSRF cookies in the jar).
+	resp := h.postAuthWith(t, client, "/auth/register", "out@example.com", "correct-horse-7")
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("register = %d (body=%s)", resp.StatusCode, readBody(t, resp))
+	}
+	_ = readBody(t, resp)
+
+	// The authenticated dashboard is reachable before logout.
+	me, err := client.Get(h.apid.URL + "/api/me")
+	if err != nil || me.StatusCode != http.StatusOK {
+		t.Fatalf("GET /api/me before logout = %d, %v", me.StatusCode, err)
+	}
+	_ = me.Body.Close()
+
+	// Logout requires the CSRF double-submit token (FR-042).
+	u, _ := url.Parse(h.apid.URL)
+	var csrf string
+	for _, c := range client.Jar.Cookies(u) {
+		if c.Name == "urlbase_csrf" {
+			csrf = c.Value
+		}
+	}
+	if csrf == "" {
+		t.Fatal("no CSRF cookie in jar after register")
+	}
+	logoutReq, _ := http.NewRequest(http.MethodPost, h.apid.URL+"/auth/logout", nil)
+	logoutReq.Header.Set("X-CSRF-Token", csrf)
+	logoutResp, err := client.Do(logoutReq)
+	if err != nil || logoutResp.StatusCode != http.StatusNoContent {
+		t.Fatalf("logout = %d, %v", logoutResp.StatusCode, err)
+	}
+	_ = readBody(t, logoutResp)
+
+	// After logout, the protected endpoint is 401 (FR-011).
+	after, err := client.Get(h.apid.URL + "/api/me")
+	if err != nil {
+		t.Fatalf("GET /api/me after logout: %v", err)
+	}
+	defer func() { _ = after.Body.Close() }()
+	if after.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("GET /api/me after logout = %d, want 401 (FR-011)", after.StatusCode)
+	}
+}

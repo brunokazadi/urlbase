@@ -107,13 +107,13 @@ Extension to the existing monorepo: Go module at repo root (`cmd/`, `internal/`)
 
 ### Tests for User Story 3 (MANDATORY — write first, ensure they FAIL) ⚠️
 
-- [ ] T025 [P] [US3] Integration test (testcontainers): `POST /auth/logout` revokes the session (reuses the existing `SessionStore.Revoke`); a subsequent request to a protected endpoint returns `401` in `cmd/apid/auth_test.go`
-- [ ] T026 [P] [US3] Playwright e2e: register → `/dashboard` → log out → back button → protected page redirects to login in `web/e2e/auth.spec.ts`
+- [X] T025 [P] [US3] Integration test (testcontainers): `POST /auth/logout` revokes the session (reuses the existing `SessionStore.Revoke`); a subsequent request to a protected endpoint returns `401` in `cmd/apid/auth_test.go`
+- [X] T026 [P] [US3] Playwright e2e: register → `/dashboard` → log out → back button → protected page redirects to login in `web/e2e/auth.spec.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T027 [US3] Confirm the existing `POST /auth/logout` handler (from `specs/001-…` US2) serves the password-auth session unchanged — no new code unless the e2e exposes a gap; if a gap is found, fix it in `cmd/apid/auth_handlers.go`
-- [ ] T028 [US3] Add a visible "Sign out" control to the password-authenticated dashboard state in `web/app/dashboard/page.tsx` (the existing one is reused; verify it works for password-auth sessions, not just OAuth)
+- [X] T027 [US3] Confirm the existing `POST /auth/logout` handler (from `specs/001-…` US2) serves the password-auth session unchanged — no new code unless the e2e exposes a gap; if a gap is found, fix it in `cmd/apid/auth_handlers.go`
+- [X] T028 [US3] Add a visible "Sign out" control to the password-authenticated dashboard state in `web/app/dashboard/page.tsx` (the existing one is reused; verify it works for password-auth sessions, not just OAuth)
 
 **Checkpoint**: US3 functional — logout ends the session and the back button can't bypass it
 
@@ -121,12 +121,12 @@ Extension to the existing monorepo: Go module at repo root (`cmd/`, `internal/`)
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T029 [P] Observability: structured logs + metrics for register (by outcome: created / attached-to-existing / rejected-weak / rejected-duplicate / rate-limited) and login (by outcome: success / failed-generic / rate-limited) in `cmd/apid/auth_handlers.go` + `internal/platform/obs`; verify no log line contains the plain-text password
-- [ ] T030 [P] Playwright e2e: the full register → logout → login journey with SC-001/SC-002 timing asserts and specific-error rendering in `web/e2e/auth.spec.ts`
-- [ ] T031 [P] Lint/format/typecheck: `gofmt`, `golangci-lint`, `eslint`, `prettier`, `tsc --noEmit` clean for the new files
-- [ ] T032 Full-suite verification: `make test` green with 80% coverage floor on `internal/` (SC-012); `govulncheck` clean (covers the new `x/crypto/bcrypt`)
-- [ ] T033 [P] Privacy-page update: extend `web/app/privacy/page.tsx` (from `specs/001-…`) to disclose password-credential handling — what's hashed (bcrypt), that the plain-text is never stored/logged, and that an account may have a password alongside OAuth — and update the privacy content test in `web/e2e/privacy.spec.ts` to assert the new disclosure
-- [ ] T034 Land the FR-015 amendment PR to `specs/001-urlbase-url-shortener/spec.md` (rationale + impact assessment, per the constitution's Governance section) — **blocking prerequisite before this feature can merge** (Constitution Principle I)
+- [X] T029 [P] Observability: structured logs + metrics for register (by outcome: created / attached-to-existing / rejected-weak / rejected-duplicate / rate-limited) and login (by outcome: success / failed-generic / rate-limited) in `cmd/apid/auth_handlers.go` + `internal/platform/obs`; verify no log line contains the plain-text password
+- [X] T030 [P] Playwright e2e: the full register → logout → login journey with SC-001/SC-002 timing asserts and specific-error rendering in `web/e2e/auth.spec.ts`
+- [X] T031 [P] Lint/format/typecheck: `gofmt`, `golangci-lint`, `eslint`, `prettier`, `tsc --noEmit` clean for the new files
+- [X] T032 Full-suite verification: `make test` green with 80% coverage floor on `internal/` (SC-012); `govulncheck` clean (covers the new `x/crypto/bcrypt`)
+- [X] T033 [P] Privacy-page update: extend `web/app/privacy/page.tsx` (from `specs/001-…`) to disclose password-credential handling — what's hashed (bcrypt), that the plain-text is never stored/logged, and that an account may have a password alongside OAuth — and update the privacy content test in `web/e2e/privacy.spec.ts` to assert the new disclosure
+- [X] T034 Land the FR-015 amendment PR to `specs/001-urlbase-url-shortener/spec.md` (rationale + impact assessment, per the constitution's Governance section) — **blocking prerequisite before this feature can merge** (Constitution Principle I)
 
 ---
 

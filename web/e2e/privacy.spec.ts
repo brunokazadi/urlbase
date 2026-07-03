@@ -26,6 +26,12 @@ test("privacy page carries the three mandated disclosures", async ({
     page.getByText(/no per-visitor identifier of any kind/i),
   ).toBeVisible();
   await expect(page.getByText(/never stored/i)).toBeVisible();
+
+  // 002-user-auth: password-credential handling is disclosed (FR-040).
+  await expect(
+    page.getByText(/salted, deliberately slow bcrypt hash of it/i),
+  ).toBeVisible();
+  await expect(page.getByText(/never the plain-text password/i)).toBeVisible();
 });
 
 test("marketing pages are indexable; short-link paths are not", async ({

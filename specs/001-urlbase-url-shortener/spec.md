@@ -289,8 +289,22 @@ identifier was set on the clicking browser.
 
 #### Accounts
 
-- **FR-015**: Sign-in MUST be available only through Google or GitHub; no
-  passwords exist anywhere in the product.
+- **FR-015**: Sign-in MUST be available through Google or GitHub. Email and
+  password sign-in is also available as a second method (`002-user-auth`,
+  amended 2026-07-03); an account may carry any combination of OAuth
+  identities and a password. Passwords MUST be stored only as salted,
+  deliberately slow hashes (bcrypt); the plain-text password MUST never be
+  persisted, logged, or returned in any response.
+
+  *Amendment rationale (2026-07-03)*: the original wording ("no passwords
+  exist anywhere in the product") prohibited password auth entirely. The
+  maintainer decided to add email/password as a second sign-in method to
+  broaden access for visitors who prefer not to use an OAuth provider. The
+  `002-user-auth` feature implements it with enumeration-resistant login
+  failures, per-email failed-login rate limiting, and bcrypt hashing; its
+  privacy-page disclosure (FR-040) was extended to cover password-credential
+  handling. See `specs/002-user-auth/` for the full design and the impact
+  assessment.
 - **FR-016**: A first successful sign-in MUST create the account and land the
   creator on an empty dashboard with an obvious next step — a clearly labeled
   action to create their first link.

@@ -58,9 +58,13 @@ export default function PrivacyPage() {
         <li>
           <strong>Account records for creators who sign in.</strong> We store
           your verified email address and the OAuth provider you used (Google or
-          GitHub). If you delete your account, we erase your personal data; if
-          an account is disabled by the operator for abuse, we retain the
-          minimum record needed to enforce the ban.
+          GitHub), and, if you register a password, a salted, deliberately slow
+          bcrypt hash of it — never the plain-text password, which is never
+          persisted, logged, or sent back in any response. An account may carry
+          a password alongside Google or GitHub, and you can sign in either way.
+          If you delete your account, we erase your personal data; if an account
+          is disabled by the operator for abuse, we retain the minimum record
+          needed to enforce the ban.
         </li>
         <li>
           <strong>Link destinations and slugs.</strong> The long URL you shorten
