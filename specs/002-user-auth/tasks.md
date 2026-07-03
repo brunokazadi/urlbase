@@ -29,9 +29,9 @@ Extension to the existing monorepo: Go module at repo root (`cmd/`, `internal/`)
 
 **Purpose**: The one new dependency and the schema delta
 
-- [ ] T001 Add `golang.org/x/crypto/bcrypt` dependency: `go get golang.org/x/crypto/bcrypt` and run `go mod tidy`
-- [ ] T002 [P] Write migration `deploy/migrations/0002_password_hash.up.sql` adding nullable `accounts.password_hash text` (and `0002_password_hash.down.sql` dropping it)
-- [ ] T003 [P] Author ADR-010 (`docs/adr/010-password-auth.md`): bcrypt cost 12, enumeration-resistant dummy hash, attach-password-to-existing-account on email collision
+- [X] T001 Add `golang.org/x/crypto/bcrypt` dependency: `go get golang.org/x/crypto/bcrypt` and run `go mod tidy`
+- [X] T002 [P] Write migration `deploy/migrations/0002_password_hash.up.sql` adding nullable `accounts.password_hash text` (and `0002_password_hash.down.sql` dropping it)
+- [X] T003 [P] Author ADR-010 (`docs/adr/010-password-auth.md`): bcrypt cost 12, enumeration-resistant dummy hash, attach-password-to-existing-account on email collision
 
 ---
 
