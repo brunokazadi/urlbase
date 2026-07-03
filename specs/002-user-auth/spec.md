@@ -97,11 +97,11 @@ A signed-in user ends their session.
 - **FR-001**: The system MUST allow a visitor to register an account by submitting an email address and a password.
 - **FR-002**: The system MUST validate the email format at registration and reject badly formatted addresses with a specific, human-readable message naming the problem.
 - **FR-003**: The system MUST enforce password strength rules at registration and reject weak passwords with a specific message stating which rule was failed.
-- **FR-004**: The system MUST refuse to create a second account for an already-registered email, with a message that invites the visitor to sign in instead. If the existing account was created via OAuth (Google/GitHub) and the visitor now registers with the same email and a password, the system MUST attach the password to that existing account rather than create a new one — one account per email, consistent with `specs/001-…` FR-019 — after verifying the visitor controls the email (see Assumptions on email verification).
+- **FR-004**: The system MUST refuse to create a second account for an already-registered email, with a message that invites the visitor to sign in instead. If the existing account was created via OAuth (Google/GitHub) and the visitor now registers with the same email and a password, the system MUST attach the password to that existing account rather than create a new one — one account per email, consistent with `specs/001-…` FR-019. **Note**: the attach path runs only when the email matches an existing account whose OAuth identity was already verified by the provider at sign-in time; standalone email/password registration for a brand-new address is accepted unverified (email verification is out of scope, per the Out of Scope section). This trade-off is recorded in the plan's "Gaps flagged for review."
 - **FR-005**: The system MUST store passwords only in hashed form using a deliberately slow, salted hashing approach; the plain-text password MUST never be persisted, logged, or returned in any response.
 - **FR-006**: The system MUST allow a registered user to log in by submitting their email and password.
 - **FR-007**: The system MUST validate the email format at login and reject badly formatted addresses with a specific message.
-- **FR-008**: The system MUST reject a login for a well-formed but unregistered email with a clear message and an invitation to register.
+- **FR-008**: The system MUST reject a login for a well-formed but unregistered email with the **same generic `invalid_credentials` message used for an incorrect password** (see FR-012) — no register-invitation is shown at login, so an attacker cannot confirm whether an email is registered. The invitation to register lives only on the registration page's duplicate-email path (FR-004).
 - **FR-009**: The system MUST reject a login for a registered email with an incorrect password.
 - **FR-010**: The system MUST allow a signed-in user to log out, ending their session immediately.
 - **FR-011**: After logout, the system MUST require re-authentication for any protected page, including when the browser's back button is used.
@@ -129,7 +129,7 @@ A signed-in user ends their session.
 
 - **SC-001**: A first-time visitor can register and reach the authenticated screen in under 30 seconds.
 - **SC-002**: A returning visitor can log in and reach the authenticated screen in under 15 seconds.
-- **SC-003**: Every malformed email, weak password, duplicate email, incorrect password, and unregistered email yields a distinct, human-readable error that names the specific problem — verifiable by inspecting each error message.
+- **SC-003**: Every malformed email, weak password, and duplicate-email-at-registration case yields a distinct, human-readable error that names the specific problem; the incorrect-password and unregistered-email login cases yield the **identical** generic `invalid_credentials` message (per FR-012) — verifiable by inspecting each error message and asserting the two login-failure messages are byte-identical.
 - **SC-004**: Zero plain-text passwords are ever persisted, logged, or returned in any response — verifiable by an audit that no storage or log line contains the submitted password.
 - **SC-005**: A brute-force attacker making more than the rate limit of failed login attempts against a single email is throttled with a concrete retry-after wait.
 
@@ -140,5 +140,6 @@ A signed-in user ends their session.
 - **Hashing**: a deliberately slow, salted hash (e.g., Argon2id or bcrypt) is the industry default for password storage; the specific algorithm is a design decision in `/speckit-plan`.
 - **Email format**: validated for well-formedness (a single `@`, a domain with a dot, no spaces); deliverability is not checked at registration (out of scope: email verification).
 - **Enumeration resistance**: login failures for "unregistered email" and "incorrect password" use identical wording and indistinguishable timing (per FR-012); only badly-formatted-email, weak-password, and duplicate-email-at-registration cases give distinct messages.
+- **Attach-to-existing verification**: the FR-004 attach path relies on the OAuth provider's prior email verification (Google/GitHub both verify at sign-in time); the feature performs no independent email verification. A brand-new email/password registration is accepted unverified — the documented trade-off (see plan, "Gaps flagged for review" #3).
 - **Concurrent registration**: a uniqueness constraint on email is the authority; ties resolve to exactly one account (mirrors the existing slug-collision pattern).
 - **Conflict with existing spec**: this feature contradicts `specs/001-…/spec.md` FR-015 ("no passwords exist anywhere in the product"). The conflict is flagged above; resolving it is a prerequisite for implementation.
