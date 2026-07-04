@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { csrfHeader } from "../../lib/csrf";
+
 type LinkItem = {
   slug: string;
   short_url: string;
@@ -79,7 +81,7 @@ export default function DashboardPage() {
     try {
       const resp = await fetch(`/api/links/${slug}`, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...csrfHeader() },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       if (!resp.ok && resp.status !== 204) {
@@ -128,12 +130,10 @@ export default function DashboardPage() {
 
   async function signOut() {
     setBusySlug("__signout");
-    // CSRF double-submit: read the token cookie and mirror it into the header.
-    const csrf = document.cookie.match(/urlbase_csrf=([^;]+)/)?.[1] ?? "";
     try {
       const resp = await fetch("/auth/logout", {
         method: "POST",
-        headers: { "X-CSRF-Token": csrf },
+        headers: csrfHeader(),
       });
       if (resp.status !== 204) {
         setError("Sign-out didn't complete. Try again.");

@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 
+import { csrfHeader } from "../lib/csrf";
+
 type LinkResult = {
   slug: string;
   short_url: string;
@@ -31,7 +33,7 @@ export default function LandingPage() {
     try {
       const resp = await fetch("/api/links", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...csrfHeader() },
         body: JSON.stringify({ destination }),
       });
       const body = (await resp.json()) as LinkResult & ApiErrorBody;

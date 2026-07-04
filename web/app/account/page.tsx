@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import { csrfHeader } from "../../lib/csrf";
+
 // Account settings: the destructive, consequence-naming deletion confirmation
 // (FR-020). The phrase must match the server's expectation exactly so the
 // deletion is unambiguous and intentional.
@@ -19,7 +21,7 @@ export default function AccountPage() {
     try {
       const resp = await fetch("/api/me", {
         method: "DELETE",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...csrfHeader() },
         body: JSON.stringify({ confirm: confirmPhrase }),
       });
       if (resp.status !== 204) {
